@@ -247,13 +247,14 @@ canvas.addEventListener('pointerdown',e=>{
   const needed=tool==='angle'?3:tool==='jump'?5:2;
   pts.push(p);
   drawTemp();
-  if(pts.length>=needed){finishPoint(p,needed);pts=[];show();renderSportResult()}
+  if(pts.length>=needed){completeMark(p,needed)}
   else $('hint').textContent=tool==='jump'?jumpStepHint(pts.length):tool==='angle'?'Punkt 2 von 3, danach Punkt 3.':'Punkt 2 von 2.';
 });
 canvas.addEventListener('pointermove',e=>{if(loupeTouchActive){const p=xy(e);if(p){loupeCandidate=p;drawJumpLoupe(p)}return}if(tool==='jump'&&v.paused&&!dragging){const p=xy(e);if(p)drawJumpLoupe(p);else hideJumpLoupe()}if(!dragging)return;const p=xy(e);if(p){pts.push(p);drawTemp()}});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&tool==='jump'&&pts.length){pts=[];hideJumpLoupe();draw();$('hint').textContent='Messpunkte verworfen. '+jumpStepHint(0)}});
 function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.fillStyle='#ff8364';ctx.lineWidth=2;const points=pts.map(screenPoint);ctx.beginPath();if(tool==='jump'&&points.length>=4){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(points.length===4)ctx.closePath();else{ctx.moveTo((points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2);ctx.lineTo(points[4].x,points[4].y)}}else points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();if(tool==='jump'&&i<4){ctx.font='bold 11px system-ui';ctx.fillText(String(i+1),p.x+6,p.y-7)}})}
-canvas.addEventListener('pointerup',e=>{if(loupeTouchActive){const candidate=xy(e)||loupeCandidate;loupeTouchActive=false;hideJumpLoupe();if(candidate){pts.push(candidate);drawTemp();finishPoint(candidate,5);pts=[];show();renderSportResult()}return}if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show();renderSportResult()});
+canvas.addEventListener('pointerup',e=>{if(loupeTouchActive){const candidate=xy(e)||loupeCandidate;loupeTouchActive=false;hideJumpLoupe();if(candidate){pts.push(candidate);drawTemp();completeMark(candidate,5)}return}if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show();renderSportResult()});
+function completeMark(p,needed){const result=finishPoint(p,needed);if(result==='retry-landing'){pts=pts.slice(0,4);$('hint').textContent='Die Abdruckposition war nicht plausibel. Die Bohlenpunkte bleiben gespeichert – markiere nur den fünften Punkt erneut.';drawTemp();return false}if(result===false){pts=[];draw();return false}pts=[];hideJumpLoupe();show();renderSportResult();return true}
 function solveLinearSystem(matrix,vector){const n=vector.length,a=matrix.map((row,i)=>row.slice().concat(vector[i]));for(let col=0;col<n;col++){let pivot=col;for(let row=col+1;row<n;row++)if(Math.abs(a[row][col])>Math.abs(a[pivot][col]))pivot=row;if(Math.abs(a[pivot][col])<1e-11)return null;[a[col],a[pivot]]=[a[pivot],a[col]];const divisor=a[col][col];for(let j=col;j<=n;j++)a[col][j]/=divisor;for(let row=0;row<n;row++){if(row===col)continue;const factor=a[row][col];for(let j=col;j<=n;j++)a[row][j]-=factor*a[col][j]}}return a.map(row=>row[n])}
 function homographyFromFourPoints(source,target){const matrix=[],vector=[];for(let i=0;i<4;i++){const {x,y}=source[i],{x:X,y:Y}=target[i];matrix.push([x,y,1,0,0,0,-X*x,-X*y]);vector.push(X);matrix.push([0,0,0,x,y,1,-Y*x,-Y*y]);vector.push(Y)}const h=solveLinearSystem(matrix,vector);return h?[...h,1]:null}
 function mapHomography(h,p){const base=h.length>8?h[8]:1,d=h[6]*p.x+h[7]*p.y+base;if(!Number.isFinite(d)||Math.abs(d)<1e-9)return null;const x=(h[0]*p.x+h[1]*p.y+h[2])/d,y=(h[3]*p.x+h[4]*p.y+h[5])/d;return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null}
@@ -272,22 +273,22 @@ function finishPoint(p,n){
     }else if(tool==='jump'){
       // Perspective-correct ground-plane mapping from the official 1.22 m x 0.20 m board.
       const corners=selected.slice(0,4),landing=selected[4],check=validateBoardCorners(corners);
-      if(!check.ok){$('hint').textContent=check.message;return}
+      if(!check.ok){$('hint').textContent=check.message;return false}
       const width=v.videoWidth||1,height=v.videoHeight||1;
       const source=corners.map(point=>({x:point.x/width,y:point.y/height}));
       // Click order: sand-side left, sand-side right, runway-side right, runway-side left.
       const target=[{x:0,y:0},{x:1.22,y:0},{x:1.22,y:0.20},{x:0,y:0.20}];
       const transform=homographyFromFourPoints(source,target);
       const mapped=transform&&mapHomography(transform,{x:landing.x/width,y:landing.y/height});
-      if(!mapped){$('hint').textContent='Die Perspektivkorrektur war nicht stabil. Bitte die vier Bohlen-Ecken genauer markieren.';return}
-      if(mapped.y>=0.02){$('hint').textContent='Der Abdruck liegt rechnerisch auf der Laufbahnseite der Absprunglinie. Prüfe die Reihenfolge der vier Bohlen-Ecken und markiere den Abdruck erneut.';return}
+      if(!mapped){$('hint').textContent='Die Perspektivkorrektur war nicht stabil. Bitte markiere den Abdruck erneut.';return 'retry-landing'}
+      if(mapped.y>=0.02){$('hint').textContent='Der Abdruck liegt rechnerisch auf der Laufbahnseite der Absprunglinie. Markiere den Abdruck erneut.';return 'retry-landing'}
       const meters=Math.abs(mapped.y);
-      if(!(meters>0.02&&meters<15)){$('hint').textContent='Die berechnete Weite ist unplausibel. Bitte Bohlen-Ecken und Abdruck erneut markieren.';return}
+      if(!(meters>0.02&&meters<15)){$('hint').textContent='Die berechnete Weite ist unplausibel. Markiere den Abdruck erneut.';return 'retry-landing'}
       label=meters.toFixed(2)+' m';
       extra.value=meters;extra.unit='m';extra.reference='World Athletics take-off board 1.22 m × 0.20 m';
       extra.method='perspective-corrected ground-plane homography';
       const inverse=invertHomography(transform),reference=inverse&&mapHomography(inverse,{x:mapped.x,y:0});
-      if(!reference){$('hint').textContent='Der Messstrahl konnte nicht sicher auf die Absprunglinie zurückgerechnet werden. Bitte erneut markieren.';return}
+      if(!reference){$('hint').textContent='Der Messstrahl konnte nicht sicher auf die Absprunglinie zurückgerechnet werden. Markiere den Abdruck erneut.';return 'retry-landing'}
       extra.referencePoint={x:reference.x*width,y:reference.y*height};
       extra.quality=check.depthPixels>=100&&check.area>=1800?'good':check.depthPixels>=45&&check.area>=700?'medium':'limited';
       extra.qualityLabel=extra.quality==='good'?'gute Bildbasis':extra.quality==='medium'?'eingeschränkte Bildbasis':'schwache Bildbasis';
@@ -306,6 +307,7 @@ function finishPoint(p,n){
     else label='Undefined angle';
   }
   marks.push({...makeMark(tool,selected,label),...extra});
+  return true;
 }function makeMark(type,points,label){return{type,points,label,time:v.currentTime,color:'#c8f169'}}
 canvas.addEventListener('pointercancel',()=>{dragging=false;loupeTouchActive=false;loupeCandidate=null;hideJumpLoupe();pts=[];draw()});
 $('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show();renderSportResult()}};
