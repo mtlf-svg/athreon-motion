@@ -30,7 +30,7 @@ To reach a genuinely elite standard, each discipline needs its own validated dat
 - Badminton: rally-point scoring, best of three games, 21 points, win by two and a cap at 30.
 - Volleyball: rally-point scoring, best of five sets, 25 points per set and 15 in the deciding set, win by two.
 - Handball and football: live goal counters; basketball: 1-, 2- and 3-point scoring.
-- Long jump and throwing events: calibrated two-point distance measurement and attempt recording.
+- Long jump: calibrate the video, mark two points along the take-off line and then the nearest landing mark; the app calculates the perpendicular distance. Throwing events use calibrated user-selected endpoints and attempt recording.
 - Sprint, middle / long-distance and hurdles: manually started stopwatch with saved time entries.
 - High jump: height and cleared / failed attempt log; gymnastics: entered routine score; strength training: load and repetitions log.
 
