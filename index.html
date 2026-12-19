@@ -733,6 +733,7 @@ function landmarkQuality(samples,required) {
   }
   return total?Math.round(visible/total*100):0;
 }
+function landmarkRegionQuality(samples){const regions=[{name:'Schultern',ids:[11,12]},{name:'Arme',ids:[13,14,15,16]},{name:'Hüfte',ids:[23,24]},{name:'Beine',ids:[25,26,27,28]},{name:'Füße',ids:[29,30,31,32]}];return regions.map(region=>{let seen=0,total=0;for(const sample of samples)for(const id of region.ids){total++;const point=sample.landmarks[id];if(point&&(point.visibility==null||point.visibility>=.5))seen++}return{name:region.name,percent:total?Math.round(seen/total*100):0}})}
 function windowMean(rows,key,start,end) {
   if(!rows.length)return null;
   const a=Math.floor(rows.length*start),b=Math.max(a+1,Math.floor(rows.length*end));
@@ -852,7 +853,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const confidenceLabel=confidence>=85?'hoch':confidence>=68?'mittel':'niedrig';
   const trustworthy=confidence>=65&&quality>=58&&percent>=50;
   const metricCards=Object.entries(summary).map(([key,data])=>
-    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.median.toFixed(1)+'°</strong><span>typischer Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Streuung '+data.sd.toFixed(1)+'°</span></div>'
+    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.median.toFixed(1)+'°</strong><span>typischer Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Streuung '+data.sd.toFixed(1)+'°</span>'+(Number.isFinite(data.peakAngularSpeed)?'<span>max. Winkeländerung (geschätzt) '+data.peakAngularSpeed.toFixed(0)+'°/s</span>':'')+'</div>'
   ).join('');
   const findings=trustworthy?sportFindings(sportKey,summary,metricsByFrame):['Die Bildqualität oder Körpererkennung reicht noch nicht für verlässliche Technikhinweise. Bitte Video mit vollständig sichtbarem Körper, guter Beleuchtung und fester Kamera erneut aufnehmen.'];
   const phases=profile.phases.map(phase=>'<li>'+escapeHTML(phase)+'</li>').join('');
@@ -863,6 +864,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const render=
     '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse</strong><small>Modell: '+escapeHTML(activeModelLabel)+' · erkannte Bilder: '+detected+'/'+totalFrames+' ('+percent+'%) · Sichtbarkeit der benötigten Körperpunkte: '+quality+'% · zeitliche Abdeckung: '+temporalCoverage+'%.</small></div>'+
     '<div class="ai-summary"><strong>Messqualität: '+confidenceLabel+' · '+confidence+'/100</strong><small>Der Wert beschreibt nur die technische Bild- und Trackingqualität, nicht die sportliche Leistung.</small></div>'+
+    '<div class="ai-summary"><strong>Sichtbarkeit nach Körperbereich</strong><small>'+landmarkRegionQuality(samples).map(region=>escapeHTML(region.name)+' '+region.percent+'%').join(' · ')+'</small></div>'+
     (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
     renderVideoTrend(samples,metricsByFrame,profile.focus,clipDuration)+
     '<div class="ai-feedback"><h3>Individuelle Hinweise für '+escapeHTML(base.name)+'</h3><ul>'+feedback+'</ul></div>'+
