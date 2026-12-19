@@ -120,6 +120,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:950px){.quick-steps{margin-top:0}}
 @media(max-width:600px){.quick-steps{grid-template-columns:1fr;gap:6px}.quick-step{padding:8px 10px}.quick-step small{font-size:10px}}
 
+
+.history-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.history-entry:last-child{border-bottom:0}.history-entry strong{font-size:12px}.history-entry small{font-size:10px;color:var(--muted)}.history-entry button{flex:none;padding:7px 11px;font-size:10px}.ai-status[aria-live="polite"]{min-height:20px}.print-button{margin:12px 0;padding:10px 14px;border:0;border-radius:8px;background:#c8f169;color:#101510;font-weight:800;cursor:pointer}@media print{.print-button{display:none!important}body{background:#fff!important;color:#111!important}.panel,.ai-summary,.ai-metric,.ai-feedback{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -129,7 +131,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <section class="quick-steps" aria-label="So funktioniert es">
   <div class="quick-step"><span>1</span><div><strong>Sportart wählen</strong><small>Links deine Disziplin auswählen</small></div></div>
   <div class="quick-step"><span>2</span><div><strong>Video laden</strong><small>Dein Video bleibt auf diesem Gerät</small></div></div>
-  <div class="quick-step"><span>3</span><div><strong>Ergebnis erfassen</strong><small>Wertung oder Bewegungsanalyse starten</small></div></div>
+  <div class="quick-step"><span>3</span><div><strong>Auswerten</strong><small>Messung, Spielstand oder Bewegungsanalyse prüfen</small></div></div>
 </section>
 <div class="layout">
 <nav class="sport-nav panel" aria-label="Sportart auswählen">
@@ -169,8 +171,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   </div>
 </nav>
 <main>
-<section class="panel"><div class="panelhead"><div><div class="label">DEIN VIDEO</div><h2>Video ansehen</h2></div><span class="label" id="status">Noch kein Video</span></div>
-<div class="viewer" id="viewer"><div><div class="stage" id="stage"><video id="video" playsinline preload="metadata"></video><canvas id="canvas"></canvas><div id="jumpLoupe" aria-hidden="true"><canvas id="jumpLoupeCanvas" width="200" height="200"></canvas><span>ZOOM · 2,5×</span></div><canvas id="poseCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas><div class="empty"><strong>Wähle dein Sportvideo aus</strong>Ziehe eine Videodatei hierher oder öffne sie über den Button.<br><button id="choose" class="primary" style="margin-top:12px">Video auswählen</button><p class="muted">Dein Video wird nicht hochgeladen.</p></div></div><div class="hud"><span>VIDEO</span><span id="resolution">—</span></div></div>
+<section class="panel"><div class="panelhead"><div><div class="label">DEIN VIDEO</div><h2>Video ansehen</h2></div><span class="label" id="status" role="status" aria-live="polite">Noch kein Video</span></div>
+<div class="viewer" id="viewer"><div><div class="stage" id="stage"><video id="video" playsinline preload="metadata"></video><canvas id="canvas"></canvas><div id="jumpLoupe" aria-hidden="true"><canvas id="jumpLoupeCanvas" width="200" height="200"></canvas><span>ZOOM · 2,5×</span></div><canvas id="poseCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas><div class="empty"><strong>Wähle dein Sportvideo aus</strong>Ziehe eine Videodatei hierher oder öffne sie über den Button.<br><button id="choose" class="primary" style="margin-top:12px">Video auswählen</button><p class="muted">Dein Video wird nicht hochgeladen.</p></div></div><div class="hud"><span id="fileLabel">NOCH KEINE DATEI</span><span id="resolution">—</span></div></div>
 <div id="second" class="hidden"><div class="stage"><video id="video2" playsinline preload="metadata"></video><div class="empty"><strong>Vergleichsvideo</strong>Wähle ein zweites Video aus</div></div><div class="hud"><span>ZWEITES VIDEO</span><button id="choose2">Video hinzufügen</button></div></div></div>
 <div class="timeline"><span id="time">00:00.000</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="duration">00:00.000</span></div>
 <div class="transport"><button id="back" title="Ein Bild zurück">|◀</button><button id="play" class="play">▶ Abspielen</button><button id="next" title="Ein Bild weiter">▶|</button><button id="reset">Zurücksetzen</button><select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label class="muted">Bilder/s <input id="fps" type="number" min="1" max="240" value="30" style="width:60px;background:#101710;color:white;border:1px solid var(--line);border-radius:6px;padding:6px"></label></div>
@@ -181,26 +183,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <div class="result-controls"><button id="resultUndo" type="button">↶ Rückgängig</button><button id="resultReset" type="button">Ergebnis zurücksetzen</button></div>
   <p class="result-note" id="sportResultNote">Deine Ergebnisse werden mit der Sitzung gespeichert.</p>
 </section>
-<section class="panel results"><div class="panelhead"><div><div class="label">DEINE MESSUNGEN</div><h2>Ergebnisse</h2></div><span id="count" class="label">0 ITEMS</span></div><table><thead><tr><th>ART</th><th>ERGEBNIS</th><th>ZEITPUNKT</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">Noch keine Messungen. Select a tool and draw over the video.</td></tr></tbody></table></section>
+<section class="panel results"><div class="panelhead"><div><div class="label">DEINE MESSUNGEN</div><h2>Ergebnisse</h2></div><span id="count" class="label">0 ITEMS</span></div><table><thead><tr><th>ART</th><th>ERGEBNIS</th><th>ZEITPUNKT</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">Noch keine Messungen. Wähle ein Werkzeug und markiere Punkte im Video.</td></tr></tbody></table></section>
 </main>
 <aside class="settings">
 <details class="panel ui-details">
   <summary><span><small>OPTIONAL</small><strong>Weitere Messwerkzeuge</strong></span><span class="details-chevron">＋</span></summary>
-  <div class="details-content"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="jump">⟂ Weitsprung (5 Punkte)</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Wähle ein Messwerkzeug und tippe die gewünschten Punkte im Video an.</p></div>
+  <div class="details-content"><div class="panelhead"><div><div class="label">MESSWERKZEUGE</div><h2>Messen & zeichnen</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Auswahl</button><button data-tool="distance">↔ Strecke</button><button data-tool="jump">⟂ Weitsprung (5 Punkte)</button><button data-tool="angle">∠ Winkel</button><button data-tool="calibrate">⌁ Kalibrieren</button><button data-tool="free">✎ Zeichnen</button><button id="undo">↶ Rückgängig</button><button id="clear">× Löschen</button><button id="capture">▣ Bild sichern</button></div><p class="muted" id="hint">Wähle ein Messwerkzeug und tippe die gewünschten Punkte im Video an.</p></div>
 </details>
 <details class="panel ui-details">
   <summary><span><small>OPTIONAL</small><strong>Kalibrierung & Notizen</strong></span><span class="details-chevron">＋</span></summary>
   <div class="details-content"><div class="panelhead"><div><div class="label">OPTIONAL</div><h2>Details zur Sitzung</h2></div></div><div class="settings"><label>Bekannte Referenzstrecke (Meter)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>KALIBRIERUNG</small><strong id="calStatus">Nicht eingestellt</strong></div><div><small>MESSUNGEN</small><strong id="markCount">0</strong></div></div><label>Name der Sitzung<input id="sessionName" value="Neue Sitzung"></label><select id="discipline" aria-label="Selected sport">
-<option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option><option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
+<option value="sprint">Sprint</option><option value="distance">Mittel- & Langstrecke</option><option value="long-jump">Weitsprung</option><option value="high-jump">Hochsprung</option><option value="hurdles">Hürdenlauf</option><option value="javelin">Speerwurf</option><option value="shot-put">Kugelstoßen</option><option value="discus">Diskuswurf</option><option value="handball">Handball</option><option value="football">Fußball</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="gymnastics">Turnen</option><option value="strength">Krafttraining</option><option value="general" selected>Allgemeine Bewegung</option>
 </select><label>Sportler / Notizen<textarea id="notes" rows="3" placeholder="Notizen (optional)"></textarea></label><button id="saveMeta">Details speichern</button></div></div>
 </details>
 
 
 <section class="panel ai-panel">
   <div class="panelhead"><div><div class="label">DEIN TRAININGS-CHECK</div><h2>Bewegung analysieren</h2></div><span class="ai-badge">SPORTSPEZIFISCH</span></div>
-  <p class="ai-intro" id="aiIntro">ATHREON prüft deine Bewegung mit dem passenden Sportprofil, filtert einzelne Tracking-Ausreißer und zeigt dir auch, wie zuverlässig die Messung ist.</p>
+  <p class="ai-intro" id="aiIntro">Wähle deine Sportart und lade ein Video. ATHREON wertet sichtbare Körperpunkte aus und ordnet die Messwerte dem Bewegungsablauf deiner Disziplin zu.</p>
   <div class="ai-actions">
-    <button id="aiAnalyze" class="primary">✦ Bewegung analysieren</button>
+    <button id="aiAnalyze" class="primary" disabled>✦ Bewegung analysieren</button>
     <label class="ai-toggle"><input id="showPose" type="checkbox"> Körperpunkte anzeigen</label>
   </div>
   <div class="ai-status" id="aiStatus" role="status">Lade zuerst ein Video.</div>
@@ -215,11 +217,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <div class="details-content"><div class="panelhead"><div><div class="label">VERLAUF</div><h2>Gespeicherte Sitzungen</h2></div></div><div id="history" class="muted">Hier erscheinen deine gespeicherten Sitzungen.</div></div>
 </details>
 </aside></div>
-<footer class="footer"><span>ATHREON MOTION · WEB PREVIEW 0.1.0</span><span>LOCAL-FIRST VIDEO ANALYSIS · EVERY MOVEMENT. MEASURED.</span></footer>
+<footer class="footer"><span>ATHREON MOTION · WEB PREVIEW 0.1.0</span><span>VIDEOANALYSE DIREKT IM BROWSER · EVERY MOVEMENT. MEASURED.</span></footer>
 </div>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),v=$('video'),v2=$('video2'),canvas=$('canvas'),ctx=canvas.getContext('2d');let url=null,url2=null,tool='select',start=null,marks=[],calibration=null,dragging=false,pts=[],sync=true,loupeTouchActive=false,loupeCandidate=null;const loupe=$('jumpLoupe'),loupeCanvas=$('jumpLoupeCanvas'),loupeCtx=loupeCanvas.getContext('2d');
+const $=id=>document.getElementById(id),v=$('video'),v2=$('video2'),canvas=$('canvas'),ctx=canvas.getContext('2d');let url=null,url2=null,selectedVideoName='',tool='select',start=null,marks=[],calibration=null,dragging=false,pts=[],sync=true,loupeTouchActive=false,loupeCandidate=null;const loupe=$('jumpLoupe'),loupeCanvas=$('jumpLoupeCanvas'),loupeCtx=loupeCanvas.getContext('2d');
 const fmt=t=>{if(!Number.isFinite(t))t=0;let m=Math.floor(t/60),s=(t%60).toFixed(3).padStart(6,'0');return String(m).padStart(2,'0')+':'+s};
 function resize(){const r=$('stage').getBoundingClientRect();const d=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));ctx.setTransform(d,0,0,d,0,0);draw()}
 function hideJumpLoupe(){loupe.style.display='none'}
@@ -230,11 +232,33 @@ function screenPoint(p){const box=videoRect();return{x:box.left+p.x/(v.videoWidt
 function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){const points=m.points.map(screenPoint);ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else if(m.type==='jump'&&points.length>=5){ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<4;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.stroke();const ref=m.referencePoint?screenPoint(m.referencePoint):{x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};ctx.beginPath();ctx.moveTo(ref.x,ref.y);ctx.lineTo(points[4].x,points[4].y);ctx.stroke();ctx.beginPath();ctx.arc(ref.x,ref.y,3,0,Math.PI*2);ctx.fill()}else{ctx.moveTo(points[0].x,points[0].y);points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();if(m.type==='jump'&&i<4){ctx.font='bold 11px system-ui';ctx.fillText(String(i+1),p.x+6,p.y-7)}});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,points[points.length-1].x+7,points[points.length-1].y-7)}}}
 function show(){ $('status').textContent=v.src?'VIDEO GELADEN':'NOCH KEIN VIDEO';$('stage').classList.toggle('loaded',!!v.src);$('resolution').textContent=v.videoWidth? v.videoWidth+' × '+v.videoHeight:'—';$('duration').textContent=fmt(v.duration);$('seek').value=v.duration?v.currentTime/v.duration*1000:0;$('time').textContent=fmt(v.currentTime);$('markCount').textContent=marks.length;$('count').textContent=marks.length+' MESSUNGEN';$('calStatus').textContent=calibration?'Eingestellt':'Nicht eingestellt';draw();renderRows()}
 function renderRows(){$('rows').innerHTML=marks.length?marks.map((m,i)=>'<tr><td>'+({distance:'STRECKE',jump:'WEITSPRUNG',angle:'WINKEL',calibrate:'KALIBRIERUNG',free:'ZEICHNUNG'}[m.type]||m.type.toUpperCase())+'</td><td>'+m.label+'</td><td>'+fmt(m.time)+'</td><td><button data-remove="'+i+'">×</button></td></tr>').join():'<tr><td colspan="4" class="muted">Noch keine Messungen.</td></tr>'}
-function addFile(file,second=false){if(!file)return;if(!file.type.startsWith('video/')){alert('Bitte eine Videodatei auswählen.');return}if(second){if(url2)URL.revokeObjectURL(url2);url2=URL.createObjectURL(file);v2.src=url2;$('second').classList.remove('hidden');$('viewer').classList.add('compare');v2.load()}else{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);v.src=url;v.load();$('fileName')?.remove();$('stage').classList.add('loaded')} }
-$('open').onclick=$('choose').onclick=()=>$('file').click();$('choose2').onclick=$('compare').onclick=()=>$('file2').click();$('file').onchange=e=>addFile(e.target.files[0]);$('file2').onchange=e=>addFile(e.target.files[0],true);
+function addFile(file,second=false){
+ if(!file)return;
+ const supportedMime=!!(file.type&&file.type.startsWith('video/'));
+ const supportedExtension=/\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)$/i.test(file.name||'');
+ if(!supportedMime&&!supportedExtension){alert('Bitte eine Videodatei auswählen.');return}
+ if(second){
+  if(url2)URL.revokeObjectURL(url2);
+  url2=URL.createObjectURL(file);v2.src=url2;$('second').classList.remove('hidden');$('viewer').classList.add('compare');v2.load();return;
+ }
+ if(url)URL.revokeObjectURL(url);
+ url=URL.createObjectURL(file);selectedVideoName=file.name||'Video';
+ v.pause();v.src=url;v.load();marks=[];pts=[];calibration=null;
+ $('aiAnalyze').disabled=true;$('status').textContent='Video wird geladen …';
+ $('fileLabel').textContent=selectedVideoName.toUpperCase();$('aiStatus').textContent='Video wird geladen …';
+ $('aiResults').innerHTML='<div class="ai-empty">Video wird vorbereitet. Die Analyse lässt sich starten, sobald es geladen ist.</div>';
+ window.dispatchEvent(new CustomEvent('athreon:video-changed'));show();
+}
+$('open').onclick=$('choose').onclick=()=>$('file').click();
+$('choose2').onclick=$('compare').onclick=()=>$('file2').click();
+$('file').onchange=e=>{addFile(e.target.files[0]);e.target.value=''};
+$('file2').onchange=e=>{addFile(e.target.files[0],true);e.target.value=''};
 $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('drop')});$('stage').addEventListener('dragleave',()=>$('stage').classList.remove('drop'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('drop');addFile(e.dataTransfer.files[0])});
-v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Abspielen';
-$('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
+v.onloadedmetadata=()=>{show();resize();$('aiAnalyze').disabled=false;$('aiStatus').textContent='Video bereit. Wähle die Sportart und starte die Analyse.'};
+v.onerror=()=>{const detail=v.error&&v.error.message?' · '+v.error.message:'';$('status').textContent='Video konnte nicht geöffnet werden';$('aiStatus').textContent='Dieses Videoformat oder dieser Codec wird vom Browser nicht unterstützt. Versuche MP4 mit H.264 oder WebM.'+detail;$('aiAnalyze').disabled=true};
+v.ontimeupdate=()=>{if(sync&&v2.src&&v2.readyState>=1&&Math.abs(v2.currentTime-v.currentTime)>.15){try{v2.currentTime=Math.min(v.currentTime,v2.duration||0)}catch(error){}}show()};
+v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Abspielen';
+$('play').onclick=async()=>{try{if(v.paused)await v.play();else v.pause()}catch(error){$('status').textContent='Video konnte nicht abgespielt werden'}};$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
 function jumpStepHint(count){const steps=['1/5 · Linke Ecke der Bohle an der Sandseite (Absprunglinie).','2/5 · Rechte Ecke derselben Sandkante.','3/5 · Rechte hintere Ecke der Bohle.','4/5 · Linke hintere Ecke der Bohle.','5/5 · Markiere den dem Brett nächstgelegenen Rand des Abdrucks, nicht dessen Mitte.'];return steps[Math.min(count,4)]||steps[0]}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;if(tool==='jump')v.pause();hideJumpLoupe();document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Auswahl',distance:'Tippe zwei Punkte im Video an.',jump:'Weitsprung: Klicke die vier Bohlen-Ecken in der angezeigten Reihenfolge und danach den Abdruck im Sand.',angle:'Tippe drei Punkte an. Der zweite Punkt ist die Ecke.',calibrate:'Tippe eine bekannte Strecke an zwei Stellen an.',free:'Zum Zeichnen tippen und ziehen.'})[tool]});
 canvas.addEventListener('pointerdown',e=>{
@@ -312,11 +336,43 @@ function finishPoint(p,n){
 canvas.addEventListener('pointercancel',()=>{dragging=false;loupeTouchActive=false;loupeCandidate=null;hideJumpLoupe();pts=[];draw()});
 $('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show();renderSportResult()}};
 $('undo').onclick=()=>{marks.pop();show();renderSportResult()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show();renderSportResult()}};
-$('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,sportResult:JSON.parse(JSON.stringify(getResultState())),sportResults:JSON.parse(JSON.stringify(resultStates)),aiAnalysis:window.athreonLatestAIReport||null};}
-function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Speichern im Browser nicht möglich. Bitte stattdessen den Bericht exportieren.')}}
-function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'Noch keine Sitzungen gespeichert.'}
+$('save').onclick=$('saveMeta').onclick=save;function readSavedSessions(){try{const value=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');return Array.isArray(value)?value:[]}catch(error){return[]}}
+function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:selectedVideoName,measurements:marks,calibration,sportResult:JSON.parse(JSON.stringify(getResultState())),sportResults:JSON.parse(JSON.stringify(resultStates)),aiAnalysis:window.athreonLatestAIReport||null};}
+function save(){try{const all=readSavedSessions();all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history();$('status').textContent='Sitzung gespeichert'}catch(e){alert('Speichern im Browser nicht möglich. Bitte stattdessen den Bericht exportieren.')}}
+function history(){
+ const a=readSavedSessions();
+ $('history').innerHTML=a.length?a.map((x,i)=>'<div class="history-entry"><div><strong>'+esc(x.name||'Neue Sitzung')+'</strong><br><small>'+esc(x.savedAt?new Date(x.savedAt).toLocaleString('de-DE'):'Datum unbekannt')+' · '+(Array.isArray(x.measurements)?x.measurements.length:0)+' Messungen</small></div><button type="button" data-load-session="'+i+'">Laden</button></div>').join(''):'Noch keine Sitzungen gespeichert.';
+}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('export').onclick=()=>download(new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),'athreon-motion-session.json');function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('history').addEventListener('click',e=>{
+ const button=e.target.closest('[data-load-session]');if(!button)return;
+ const record=readSavedSessions()[Number(button.dataset.loadSession)];if(!record)return;
+ $('sessionName').value=record.name||'Neue Sitzung';$('notes').value=record.notes||'';
+ $('discipline').value=record.discipline||'general';$('discipline').dispatchEvent(new Event('change'));
+ marks=Array.isArray(record.measurements)?record.measurements:[];calibration=Number.isFinite(record.calibration)?record.calibration:null;
+ Object.keys(resultStates).forEach(key=>delete resultStates[key]);
+ if(record.sportResults&&typeof record.sportResults==='object')Object.assign(resultStates,record.sportResults);
+ else if(record.sportResult)resultStates[record.discipline||'general']=record.sportResult;
+ Object.keys(resultUndoStacks).forEach(key=>delete resultUndoStacks[key]);
+ window.athreonLatestAIReport=record.aiAnalysis||null;
+ if(record.aiAnalysis){
+  const ai=record.aiAnalysis;
+  const metricText=ai.metrics?Object.entries(ai.metrics).map(([key,value])=>'<div class="ai-metric"><small>'+esc(key)+'</small><strong>'+esc(Number.isFinite(value.median)?value.median.toFixed(1):'—')+'</strong><span>Gespeicherter Messwert</span></div>').join(''):'';
+  $('aiResults').innerHTML='<div class="ai-summary"><strong>Gespeicherte Auswertung · '+esc(ai.sport||'Sport')+'</strong><small>Diese Auswertung wurde am '+esc(ai.analysedAt?new Date(ai.analysedAt).toLocaleString('de-DE'):'unbekannten Datum')+' erstellt.</small></div><div class="ai-metrics">'+metricText+'</div>';
+  $('aiStatus').textContent='Gespeicherte Auswertung geladen. Für eine neue Analyse bitte das Originalvideo erneut auswählen.';
+ }else{$('aiResults').innerHTML='<div class="ai-empty">Für diese Sitzung ist keine Bewegungsanalyse gespeichert.</div>';$('aiStatus').textContent='Lade das zugehörige Video erneut, um eine Analyse zu starten.'}
+ show();renderSportResult();$('hint').textContent='Sitzung geladen. Die Videodatei selbst wird nicht gespeichert – wähle das Originalvideo erneut aus, um Markierungen im Bild zu sehen.';$('status').textContent='Sitzung geladen';
+});
+function exportReport(){
+ const session=data(),ai=session.aiAnalysis;
+ const metricRows=ai&&ai.metrics?Object.entries(ai.metrics).map(([key,value])=>'<tr><td>'+esc(key)+'</td><td>'+(Number.isFinite(value.median)?value.median.toFixed(1):'—')+'</td><td>'+(Number.isFinite(value.min)?value.min.toFixed(1):'—')+'–'+(Number.isFinite(value.max)?value.max.toFixed(1):'—')+'</td><td>'+(Number.isFinite(value.samples)?value.samples:'—')+'</td></tr>').join(''):'';
+ const measurementRows=session.measurements.map(item=>'<tr><td>'+esc(item.type)+'</td><td>'+esc(item.label)+'</td><td>'+esc(fmt(item.time))+'</td><td>'+esc(item.qualityLabel||'—')+'</td></tr>').join('');
+ const reportHtml='<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ATHREON Motion · Bericht</title><style>'+document.querySelector('style').textContent+'</style></head><body><div class="app"><header class="top"><div class="brand">ATHREON<small>MOTION · BERICHT</small></div><div class="tag">EVERY MOVEMENT. MEASURED.</div></header><button class="print-button" onclick="window.print()">Drucken / als PDF speichern</button><section class="panel"><div class="label">SITZUNG</div><h1>'+esc(session.name||'Neue Sitzung')+'</h1><p>'+esc(session.discipline||'')+' · '+esc(new Date(session.savedAt).toLocaleString('de-DE'))+'</p><p>'+esc(session.video||'Keine Videodatei gespeichert')+'</p><p>'+esc(session.notes||'')+'</p></section><section class="panel results"><h2>Messungen</h2><table><thead><tr><th>ART</th><th>ERGEBNIS</th><th>ZEITPUNKT</th><th>QUALITÄT</th></tr></thead><tbody>'+(measurementRows||'<tr><td colspan="4">Keine Messungen gespeichert.</td></tr>')+'</tbody></table></section><section class="panel"><h2>Bewegungsanalyse</h2>'+(ai?'<p>'+esc(ai.sport||'')+' · Messqualität '+esc(ai.measurementConfidenceLabel||'nicht angegeben')+' ('+esc(ai.measurementConfidence??'—')+'/100)</p><table><thead><tr><th>MESSWERT</th><th>MEDIAN</th><th>BEREICH</th><th>STICHPROBEN</th></tr></thead><tbody>'+(metricRows||'<tr><td colspan="4">Keine Messwerte gespeichert.</td></tr>')+'</tbody></table><h3>Hinweise</h3><ul>'+(Array.isArray(ai.feedback)?ai.feedback.map(item=>'<li>'+esc(item)+'</li>').join(''):'')+'</ul>':'<p>Für diese Sitzung liegt keine Bewegungsanalyse vor.</p>')+'</section><section class="panel"><h2>Sportwertung</h2><pre>'+esc(JSON.stringify(session.sportResults||session.sportResult||{},null,2))+'</pre></section><footer class="footer"><span>ATHREON MOTION</span><span>Automatisch erstellter Trainingsbericht · keine zertifizierte Leistungsdiagnostik</span></footer></div></body></html>';
+ const safeName=(session.name||'ATHREON-Motion').replace(/[^a-z0-9äöüß_-]+/gi,'-').slice(0,48);
+ download(new Blob([reportHtml],{type:'text/html;charset=utf-8'}),(safeName||'ATHREON-Motion')+'-Bericht.html');
+}
+$('export').onclick=exportReport;
+function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 $('capture').onclick=()=>{if(!v.videoWidth){alert('Bitte zuerst ein Video auswählen.');return}const out=document.createElement('canvas');out.width=v.videoWidth;out.height=v.videoHeight;const c=out.getContext('2d');c.drawImage(v,0,0);c.drawImage(canvas,0,0,out.width,out.height);out.toBlob(b=>download(b,'athreon-motion-frame.png'))};
 
 // Per-discipline scorekeeping and performance recording
@@ -504,7 +560,7 @@ $('sportResultContent').addEventListener('change',e=>{if(e.target.matches('[data
 $('resultUndo').onclick=resultUndo;
 $('resultReset').onclick=()=>{if(confirm('Reset the current sport result?')){const sport=activeResultSport;resultUndoStacks[sport]=[];resultStates[sport]=newResultState(sport);renderSportResult()}};
 $('discipline').addEventListener('change',renderSportResult);
-setInterval(()=>{const s=resultStates[activeResultSport];if(s&&s.timerRunning){const el=$('resultTimerDisplay');if(el)el.textContent=formatClock((performance.now()-s.timerStart)/1000)}},60);
+setInterval(()=>{const s=resultStates[activeResultSport];if(s&&s.timerRunning){const el=$('resultTimerDisplay');if(el)el.textContent=formatClock((performance.now()-s.timerStart)/1000)}},250);
 renderSportResult();
 
 $('overlay')?.addEventListener('change',draw);const overlayCheck=document.createElement('input');overlayCheck.type='checkbox';overlayCheck.id='overlay';overlayCheck.checked=true;overlayCheck.hidden=true;document.body.append(overlayCheck);window.addEventListener('resize',resize);history();show();resize();
@@ -573,50 +629,33 @@ function status(message, state) {
   el.textContent = message;
   el.dataset.state = state || 'normal';
 }
-function waitForMedia(el, eventName, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      el.removeEventListener(eventName, done);
-      reject(new Error('Video konnte nicht geladen werden. Bitte ein anderes Format versuchen.'));
-    }, timeoutMs || 12000);
-    function done() { clearTimeout(timer); resolve(); }
-    el.addEventListener(eventName, done, { once: true });
-  });
+function waitForMedia(el,eventName,timeoutMs){
+ const readyState=eventName==='loadedmetadata'?1:2;if(el.readyState>=readyState)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let settled=false;const cleanup=()=>{clearTimeout(timer);el.removeEventListener(eventName,done);el.removeEventListener('error',failed)};
+  const done=()=>{if(settled)return;settled=true;cleanup();resolve()};
+  const failed=()=>{if(settled)return;settled=true;cleanup();reject(new Error('Video-Decodierung fehlgeschlagen'+(el.error&&el.error.message?': '+el.error.message:'')))};
+  const timer=setTimeout(()=>{if(el.readyState>=readyState)done();else failed()},timeoutMs||15000);
+  el.addEventListener(eventName,done,{once:true});el.addEventListener('error',failed,{once:true});if(el.readyState>=readyState)done();
+ });
 }
-async function loadPoseModel() {
-  if (!landmarkerPromise) {
-    landmarkerPromise = (async () => {
-      const api = await import(LIB_URL);
-      // MediaPipe Tasks requires a resolved WASM fileset as the first argument.
-      // Omitting it can cause an internal "canvas" undefined error during setup.
-      const vision = await api.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm'
-      );
-      const common = {runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
-      const attempts = [
-        {url:MODEL_URL_HEAVY,delegate:'GPU',label:'Heavy · GPU'},
-        {url:MODEL_URL_HEAVY,delegate:'CPU',label:'Heavy · CPU'},
-        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full · GPU fallback'},
-        {url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU fallback'},
-        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU fallback'},
-        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite · GPU fallback'}
-      ];
-      let lastError=null;
-      for(const attempt of attempts) {
-        try {
-          status('Bewegungsmodell wird vorbereitet …','normal');
-          const instance=await api.PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});
-          activeModelLabel=attempt.label;
-          return instance;
-        } catch(error) {
-          lastError=error;
-          console.warn('Pose model attempt failed:',attempt.label,error);
-        }
-      }
-      throw lastError||new Error('Modell konnte nicht geladen werden.');
-    })().catch(error=>{landmarkerPromise=null;throw error;});
-  }
-  return landmarkerPromise;
+async function loadPoseModel(safeMode=false){
+ if(!landmarkerPromise){
+  landmarkerPromise=(async()=>{
+   const api=await import(LIB_URL);
+   if(!api.FilesetResolver||!api.PoseLandmarker)throw new Error('Die MediaPipe-Bibliothek ist unvollständig geladen.');
+   const vision=await api.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm');
+   const common={runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
+   const attempts=safeMode?[{url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU-Sicherheitsmodus'}]:[{url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU'},{url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU-Fallback'}];
+   let lastError=null;
+   for(const attempt of attempts){
+    try{status('Bewegungsmodell wird vorbereitet ('+attempt.label+') …','normal');const instance=await api.PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});activeModelLabel=attempt.label;return instance}
+    catch(error){lastError=error;console.warn('Pose model attempt failed:',attempt.label,error)}
+   }
+   throw lastError||new Error('Das Bewegungsmodell konnte nicht geladen werden.');
+  })().catch(error=>{landmarkerPromise=null;throw error});
+ }
+ return landmarkerPromise;
 }
 function pointVisible(p, ids, threshold) {
   const min=threshold==null?0.4:threshold;
@@ -879,98 +918,78 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
     metrics:summary,feedback:findings.concat(profile.phases,base.cues),render
   };
 }
-async function seekTo(el, time) {
-  if (Math.abs(el.currentTime-time)<0.015 && el.readyState>=2) return;
-  await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{el.removeEventListener('seeked',done);reject(new Error('Videobild konnte nicht geladen werden.'))},8000);
-    function done(){clearTimeout(timer);resolve()}
-    el.addEventListener('seeked',done,{once:true});
-    el.currentTime=time;
-  });
+async function seekTo(el,time){
+ const safeTime=Math.min(Math.max(0,time),Math.max(0,(el.duration||time)-0.04));
+ if(Math.abs(el.currentTime-safeTime)<0.025&&el.readyState>=2)return;
+ await new Promise((resolve,reject)=>{
+  let settled=false;const cleanup=()=>{clearTimeout(timer);el.removeEventListener('seeked',done);el.removeEventListener('error',failed)};
+  const done=()=>{if(settled)return;settled=true;cleanup();resolve()};
+  const failed=()=>{if(settled)return;settled=true;cleanup();reject(new Error('Videobild bei '+safeTime.toFixed(2)+' s konnte nicht decodiert werden.'))};
+  const timer=setTimeout(()=>{if(el.readyState>=2&&Math.abs(el.currentTime-safeTime)<0.10)done();else failed()},6000);
+  el.addEventListener('seeked',done,{once:true});el.addEventListener('error',failed,{once:true});
+  try{el.currentTime=safeTime;if(!el.seeking&&el.readyState>=2&&Math.abs(el.currentTime-safeTime)<0.025)done()}catch(error){failed()}
+ });
 }
-async function analyse() {
-  if (busy) return;
-  if (!video.src || !video.videoWidth || !Number.isFinite(video.duration) || video.duration<=0) {
-    status('Bitte zuerst ein Video auswählen.','error');
-    return;
-  }
-  busy=true;
-  const button=$ai('aiAnalyze');
-  button.disabled=true;
-  button.textContent='Analyse läuft …';
-  $ai('aiProgressWrap').classList.remove('hidden');
-  $ai('aiProgress').value=0;
-  $ai('aiProgressText').textContent='0%';
-  $ai('aiResults').innerHTML='<div class="ai-empty">Video und Bewegungsmodell werden vorbereitet …</div>';
-  try {
-    const landmarker=await loadPoseModel();
-    const source=video.currentSrc||video.src;
-    const probe=document.createElement('video');
-    probe.muted=true;probe.playsInline=true;probe.preload='auto';probe.src=source;
-    if(probe.readyState<1) await waitForMedia(probe,'loadedmetadata',15000);
-    if(probe.readyState<2) await waitForMedia(probe,'loadeddata',15000);
-    const duration=probe.duration;
-    const sportKey=$ai('discipline').value;
-    const fastSports=new Set(['sprint','long-jump','high-jump','hurdles','javelin','shot-put','discus','handball','football','basketball','volleyball','tennis','badminton','gymnastics']);
-    const targetFps=fastSports.has(sportKey)?20:10;
-    const intervals=Math.max(1,Math.min(720,Math.ceil(duration*targetFps)));
-    const totalFrames=intervals+1;
-    const samples=[],metricsByFrame=[];
-    poseFrames=[];
-    const scale=Math.min(1,1280/Math.max(probe.videoWidth,probe.videoHeight));
-    analysisCanvas.width=Math.max(1,Math.round(probe.videoWidth*scale));
-    analysisCanvas.height=Math.max(1,Math.round(probe.videoHeight*scale));
-    status('Analysiere '+totalFrames+' Bilder mit '+targetFps+' Bildern/s Zielrate …','normal');
-    let index=0,lastTimestamp=-1;
-    for(let frameIndex=0;frameIndex<=intervals;frameIndex++) {
-      const current=duration*frameIndex/intervals;
-      await seekTo(probe,current);
-      const timestamp=Math.max(lastTimestamp+1,Math.round(current*1000));
-      lastTimestamp=timestamp;
-      analysisContext.drawImage(probe,0,0,analysisCanvas.width,analysisCanvas.height);
-      const result=landmarker.detectForVideo(analysisCanvas,timestamp);
-      const lm=result.landmarks&&result.landmarks[0];
-      const world=result.worldLandmarks&&result.worldLandmarks[0];
-      if(lm&&lm.length>=33) {
-        const points=lm.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility}));
-        const worldPoints=world&&world.length>=33?world.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility})):null;
-        const metrics=calculateMetrics(points,worldPoints,probe.videoWidth/probe.videoHeight);
-        samples.push({time:current,landmarks:points,worldLandmarks:worldPoints});
-        metricsByFrame.push(metrics);
-        poseFrames.push({time:current,landmarks:points});
-      } else {
-        poseFrames.push({time:current,landmarks:null});
-      }
-      index++;
-      const pct=Math.min(100,Math.round(index/totalFrames*100));
-      $ai('aiProgress').value=pct;
-      $ai('aiProgressText').textContent=pct+'%';
-      if(index%6===0) await new Promise(resolve=>requestAnimationFrame(resolve));
+async function analyse(){
+ if(busy)return;
+ if(!video.src||!video.videoWidth||!Number.isFinite(video.duration)||video.duration<=0){status('Bitte zuerst ein vollständig geladenes Video auswählen.','error');return}
+ busy=true;const button=$ai('aiAnalyze');let probe=null,analysisPhase='Vorbereitung',skippedFrames=0,inferenceErrors=0,fallbackUsed=false;
+ button.disabled=true;button.textContent='Analyse läuft …';$ai('aiProgressWrap').classList.remove('hidden');$ai('aiProgress').value=0;$ai('aiProgressText').textContent='0%';$ai('aiResults').innerHTML='<div class="ai-empty">Video und Bewegungsmodell werden vorbereitet …</div>';
+ try{
+  analysisPhase='Bewegungsmodell laden';let landmarker=await loadPoseModel();
+  analysisPhase='Video vorbereiten';const source=video.currentSrc||video.src;probe=document.createElement('video');probe.muted=true;probe.playsInline=true;probe.preload='auto';probe.src=source;
+  if(probe.readyState<1)await waitForMedia(probe,'loadedmetadata',20000);if(probe.readyState<2)await waitForMedia(probe,'loadeddata',20000);
+  const duration=probe.duration;if(!Number.isFinite(duration)||duration<=0||!probe.videoWidth||!probe.videoHeight)throw new Error('Das Video besitzt keine gültigen Bild- oder Zeitinformationen.');
+  const sportKey=$ai('discipline').value,fastSports=new Set(['sprint','long-jump','high-jump','hurdles','javelin','shot-put','discus','handball','football','basketball','volleyball','tennis','badminton','gymnastics']);
+  const targetFps=fastSports.has(sportKey)?10:6,intervals=Math.max(1,Math.min(300,Math.ceil(duration*targetFps))),totalFrames=intervals+1;
+  const samples=[],metricsByFrame=[];poseFrames=[];const scale=Math.min(1,1280/Math.max(probe.videoWidth,probe.videoHeight));
+  analysisCanvas.width=Math.max(1,Math.round(probe.videoWidth*scale));analysisCanvas.height=Math.max(1,Math.round(probe.videoHeight*scale));
+  if(!analysisContext||!analysisCanvas.width||!analysisCanvas.height)throw new Error('Die Analysefläche konnte nicht initialisiert werden.');
+  const actualSampling=(intervals/duration).toFixed(1);status('Analysiere '+totalFrames+' Bilder · etwa '+actualSampling+' Bilder/s. Die Seite bleibt bedienbar.','normal');
+  analysisPhase='Videobilder lesen und Körperpunkte erkennen';let index=0,lastTimestamp=-1,seekErrors=0;
+  for(let frameIndex=0;frameIndex<=intervals;frameIndex++){
+   const current=duration*frameIndex/intervals;
+   try{await seekTo(probe,current)}catch(seekError){
+    skippedFrames++;seekErrors++;poseFrames.push({time:current,landmarks:null});index++;
+    const pct=Math.min(100,Math.round(index/totalFrames*100));$ai('aiProgress').value=pct;$ai('aiProgressText').textContent=pct+'%';
+    if(seekErrors>Math.max(8,Math.ceil(totalFrames*.12)))throw new Error('Zu viele Videobilder konnten nicht gelesen werden. Prüfe, ob die Datei vollständig decodierbar ist. Letzter Fehler: '+seekError.message);
+    if(index%4===0)await new Promise(resolve=>requestAnimationFrame(resolve));continue;
+   }
+   const timestamp=Math.max(lastTimestamp+1,Math.round(current*1000));lastTimestamp=timestamp;let result=null;
+   try{analysisContext.drawImage(probe,0,0,analysisCanvas.width,analysisCanvas.height);result=landmarker.detectForVideo(analysisCanvas,timestamp)}
+   catch(frameError){
+    inferenceErrors++;console.warn('ATHREON inference frame failed:',current,frameError);
+    if(!fallbackUsed){
+     fallbackUsed=true;status('Das Modell wird einmalig auf den besonders stabilen CPU-Sicherheitsmodus umgestellt …','normal');
+     try{try{landmarker.close()}catch(closeError){}landmarkerPromise=null;landmarker=await loadPoseModel(true);result=landmarker.detectForVideo(analysisCanvas,timestamp)}
+     catch(fallbackError){inferenceErrors++;console.error('ATHREON CPU safety fallback failed:',fallbackError)}
     }
-    const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index,duration);
-    lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};
-    window.athreonLatestAIReport=report;
-    $ai('aiResults').innerHTML=report.render;
-    status('Analyse abgeschlossen · '+report.detectedFrames+' Bilder erkannt.','success');
-    drawPoseAt(video.currentTime);
-    if (probe.src) probe.removeAttribute('src');
-    probe.load();
-  } catch(error) {
-    console.error('ATHREON Motion analysis error:',error);
-    const raw=String(error&&error.message||'');
-    const friendly=/network|fetch|wasm|model|download|fileset/i.test(raw)
-      ? 'Das Bewegungsmodell konnte nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen.'
-      : /video|media|seek|decode/i.test(raw)
-        ? 'Das Video konnte nicht vollständig gelesen werden. Bitte ein MP4- oder WebM-Video verwenden.'
-        : 'Die Analyse konnte gerade nicht abgeschlossen werden. Bitte Video erneut laden und noch einmal starten.';
-    status(friendly,'error');
-    $ai('aiResults').innerHTML='<div class="ai-empty">'+friendly+'</div>';
-  } finally {
-    busy=false;
-    button.disabled=false;
-    button.textContent='✦ Bewegung analysieren';
-    $ai('aiProgressWrap').classList.add('hidden');
+   }
+   if(!result&&inferenceErrors>=Math.max(4,Math.ceil(totalFrames*.04)))throw new Error('Das Bewegungsmodell ist wiederholt bei der Bildauswertung abgestürzt. Bitte ein kürzeres Video verwenden; das Modell wurde bereits im CPU-Sicherheitsmodus neu gestartet.');
+   const lm=result&&result.landmarks&&result.landmarks[0],world=result&&result.worldLandmarks&&result.worldLandmarks[0];
+   if(lm&&lm.length>=33){
+    const points=lm.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility}));
+    const worldPoints=world&&world.length>=33?world.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility})):null;
+    const metrics=calculateMetrics(points,worldPoints,probe.videoWidth/probe.videoHeight);
+    samples.push({time:current,landmarks:points,worldLandmarks:worldPoints});metricsByFrame.push(metrics);poseFrames.push({time:current,landmarks:points});
+   }else{poseFrames.push({time:current,landmarks:null});if(!result)skippedFrames++}
+   index++;const pct=Math.min(100,Math.round(index/totalFrames*100));$ai('aiProgress').value=pct;$ai('aiProgressText').textContent=pct+'%';
+   if(index%4===0)await new Promise(resolve=>requestAnimationFrame(resolve));
   }
+  analysisPhase='Auswertung berechnen';if(!samples.length)throw new Error('In keinem Videobild wurde der Sportler ausreichend erkannt. Bitte den ganzen Körper mit guter Beleuchtung und etwas Abstand filmen.');
+  const report=buildReport(samples,metricsByFrame,sportKey,totalFrames,duration);
+  report.processing={requestedFrames:totalFrames,detectedFrames:samples.length,skippedFrames,inferenceErrors,model:activeModelLabel,samplingFps:Number(actualSampling)};
+  if(skippedFrames||inferenceErrors){const warning='Die Analyse konnte '+skippedFrames+' von '+totalFrames+' Bildern nicht vollständig auswerten. '+(fallbackUsed?'Es wurde auf den CPU-Sicherheitsmodus gewechselt. ':'')+'Die Messqualität kann dadurch sinken.';report.render='<div class="ai-summary"><strong>Hinweis zur Analyse</strong><small>'+escapeHTML(warning)+'</small></div>'+report.render;report.feedback.unshift(warning)}
+  lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};window.athreonLatestAIReport=report;$ai('aiResults').innerHTML=report.render;
+  status('Analyse abgeschlossen · '+report.detectedFrames+' Bilder erkannt.','success');drawPoseAt(video.currentTime);
+ }catch(error){
+  console.error('ATHREON Motion analysis error ['+analysisPhase+']:',error);const raw=String(error&&error.message||error||'Unbekannter Fehler');
+  const friendly=/network|fetch|wasm|model|download|fileset/i.test(raw)?'Das Bewegungsmodell konnte nicht geladen werden. Prüfe die Internetverbindung und starte die Analyse erneut.':/video|media|seek|decode/i.test(raw)?'Das Video konnte nicht zuverlässig gelesen werden. Versuche MP4 mit H.264 oder WebM.':/sportler|körper|erkannt/i.test(raw)?raw:'Die Analyse wurde in der Phase „'+analysisPhase+'“ abgebrochen. Die technische Ursache steht unten.';
+  status(friendly,'error');$ai('aiResults').innerHTML='<div class="ai-empty">'+escapeHTML(friendly)+'</div><details class="ai-feedback"><summary>Technische Fehlerdetails</summary><p><code>'+escapeHTML(analysisPhase+' — '+raw.slice(0,500))+'</code></p></details>';
+ }finally{
+  if(probe){try{probe.pause();probe.removeAttribute('src');probe.load()}catch(cleanupError){}}
+  busy=false;button.disabled=!video.videoWidth;button.textContent='✦ Bewegung analysieren';$ai('aiProgressWrap').classList.add('hidden');
+ }
 }
 function resizePoseCanvas() {
   const rect=stage.getBoundingClientRect();
@@ -1020,6 +1039,10 @@ $ai('showPose').addEventListener('change',()=>{
   drawPoseAt(video.currentTime);
 });
 video.addEventListener('timeupdate',()=>drawPoseAt(video.currentTime));
+window.addEventListener('athreon:video-changed',()=>{
+ poseFrames=[];lastReport=null;window.athreonLatestAIReport=null;poseCtx.clearRect(0,0,poseCanvas.width,poseCanvas.height);
+ $ai('aiResults').innerHTML='<div class="ai-empty">Deine Analyse erscheint hier.</div>';status('Video wird geladen …','normal');
+});
 video.addEventListener('loadedmetadata',resizePoseCanvas);
 window.addEventListener('resize',resizePoseCanvas);
 if('ResizeObserver'in window) new ResizeObserver(resizePoseCanvas).observe(stage);
