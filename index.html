@@ -151,7 +151,7 @@
 <section class="panel results"><div class="panelhead"><div><div class="label">SESSION OUTPUT</div><h2>Measurements</h2></div><span id="count" class="label">0 ITEMS</span></div><table><thead><tr><th>TYPE</th><th>RESULT</th><th>FRAME / TIME</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">No measurements yet. Select a tool and draw over the video.</td></tr></tbody></table></section>
 </main>
 <aside class="settings">
-<section class="panel"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Select a tool, then interact with the video. Measurements are drawn directly over the frame.</p></section>
+<section class="panel"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="jump">⟂ Jump distance</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Select a tool, then interact with the video. Measurements are drawn directly over the frame.</p></section>
 <section class="panel"><div class="panelhead"><div><div class="label">PROPERTIES</div><h2>Analysis settings</h2></div></div><div class="settings"><label>Known calibration distance (metres)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>CALIBRATION</small><strong id="calStatus">Not set</strong></div><div><small>ANNOTATIONS</small><strong id="markCount">0</strong></div></div><label>Session name<input id="sessionName" value="Untitled analysis"></label><select id="discipline" aria-label="Selected sport">
 <option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option><option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
 </select><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
@@ -196,13 +196,13 @@ $('open').onclick=$('choose').onclick=()=>$('file').click();$('choose2').onclick
 $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('drop')});$('stage').addEventListener('dragleave',()=>$('stage').classList.remove('drop'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('drop');addFile(e.dataTransfer.files[0])});
 v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Play';
 $('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',jump:'Click two points along the take-off line, then the nearest landing mark.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
 canvas.addEventListener('pointerdown',e=>{
   if(!v.src)return;
   const p=xy(e);if(!p){$('hint').textContent='Click inside the visible video image, not the black margins.';return}
   if(tool==='select')return;
   if(tool==='free'){dragging=true;pts=[p];canvas.setPointerCapture(e.pointerId);return}
-  const needed=tool==='angle'?3:2;
+  const needed=(tool==='angle'||tool==='jump')?3:2;
   pts.push(p);
   drawTemp();
   if(pts.length>=needed){finishPoint(p,needed);pts=[];show()}
@@ -215,14 +215,20 @@ function finishPoint(p,n){
   if(pts.length<n)return;
   const selected=pts.slice(0,n);
   let label=tool,extra={};
-  if(tool==='distance'||tool==='calibrate'){
+  if(tool==='distance'||tool==='jump'||tool==='calibrate'){
     const a=selected[0],b=selected[1],pixels=Math.hypot(b.x-a.x,b.y-a.y);
     if(tool==='calibrate'){
       const known=+$('known').value;
       if(known>0&&pixels>0){calibration=known/pixels;label='Scale calibrated · '+known+' m';}
       else label='Invalid calibration';
     }else if(calibration){
-      const meters=pixels*calibration;
+      let measuredPixels=pixels;
+      if(tool==='jump'){
+        const [lineA,lineB,landing]=selected;
+        const lineLength=Math.hypot(lineB.x-lineA.x,lineB.y-lineA.y);
+        measuredPixels=lineLength?Math.abs((lineB.x-lineA.x)*(lineA.y-landing.y)-(lineA.x-landing.x)*(lineB.y-lineA.y))/lineLength:0;
+      }
+      const meters=measuredPixels*calibration;
       label=meters.toFixed(3)+' m';
       extra.value=meters;extra.unit='m';
     }else{
@@ -337,7 +343,7 @@ function renderTeamScore(state,sport){
  '<div class="result-small">'+(sport==='basketball'?'Choose 1, 2 or 3 points for each score.':'Tap + Goal after each goal. Use Undo to correct a mistake.')+'</div>';
 }
 function latestMeasuredMark(){
- for(let i=marks.length-1;i>=0;i--)if(marks[i].type==='distance'&&Number.isFinite(marks[i].value))return marks[i];
+ for(let i=marks.length-1;i>=0;i--)if((marks[i].type==='distance'||marks[i].type==='jump')&&Number.isFinite(marks[i].value))return marks[i];
  return null;
 }
 function attemptsFor(state){
@@ -352,10 +358,10 @@ function setActiveTool(toolName){
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
  const heading=sport==='long-jump'?'Jump distance':'Throw distance';
- const actionText=sport==='long-jump'?'Take-off board line → nearest landing mark, measured perpendicular to the board':'Nearest landing point → event-specific circle / sector reference line';
+ const actionText=sport==='long-jump'?'Click two points along the take-off line, then click the nearest break in the landing area; the app calculates the perpendicular distance.':'Click the event reference point and the nearest landing mark according to the event measurement procedure.'
  return '<div class="result-summary"><div><span>LAST MEASURED</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
  '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then select two points: '+actionText+'. Use a fixed side-on camera; calibrate in the same ground plane and keep perspective distortion as small as possible.</div>'+
- '<div class="result-action-row"><button data-result-action="calibrate">① Calibrate scale</button><button class="primary" data-result-action="measure">② Measure distance</button></div>'+
+ '<div class="result-action-row"><button data-result-action="calibrate">① Calibrate scale</button><button class="primary" data-result-action="measure">② '+(sport==='long-jump'?'Measure jump':'Measure distance')+'</button></div>'+
  '<label class="result-small">Reference distance (metres)<input class="result-input" id="resultKnownDistance" type="number" min="0.001" step="0.001" value="'+(Number.isFinite(+$('known').value)?$('known').value:'1')+'"></label>'+
  '<div class="result-action-row"><button data-result-action="apply-reference">Use reference value</button><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Save attempt</button></div>'+
  '<div class="result-small">'+(calibration?'Scale calibrated · '+(1/calibration).toFixed(1)+' video pixels per metre':'No scale calibration yet. Distance will be shown in pixels until you calibrate.')+'</div>'+
@@ -394,7 +400,7 @@ function handleResultAction(action,side,button){
  if(action==='team'){snapshotResult();s.score[side]+=Number(button.dataset.points||1);renderSportResult();return}
  if(action==='calibrate'){const val=+$('resultKnownDistance')?.value||+$('known').value||1;$('known').value=String(val);setActiveTool('calibrate');$('hint').textContent='Click two points on a reference distance of '+val+' m.';return}
  if(action==='apply-reference'){const val=+$('resultKnownDistance').value;if(!(val>0)){alert('Enter a reference distance greater than zero.');return}$('known').value=String(val);return}
- if(action==='measure'){setActiveTool('distance');$('hint').textContent='Click the start and end point of the distance in the video.';return}
+ if(action==='measure'){const measuringJump=sport==='long-jump';setActiveTool(measuringJump?'jump':'distance');$('hint').textContent=measuringJump?'Click two points along the take-off line, then the nearest landing mark.':'Click the start and end point of the distance in the video.';return}
  if(action==='record-distance'){
    const mark=latestMeasuredMark();if(!mark)return;recordAttempt(mark.value,'m','Attempt');return
  }
@@ -412,7 +418,7 @@ function handleResultAction(action,side,button){
  if(action==='record-gym-score'){const score=+$('resultGymScore').value;if(!Number.isFinite(score)||score<0||score>20)return;recordAttempt(score,'pts','Routine score');return}
  if(action==='record-strength'){
    const weight=+$('resultWeight').value,reps=+$('resultReps').value;if(weight<0||reps<1)return;
-   recordAttempt(weight,'kg','Strength set · '+reps+' reps');const last=s.attempts[s.attempts.length-1];last.display=weight+' kg × '+reps+' reps';return
+   snapshotResult();s.attempts.push({value:weight,unit:'kg',label:'Strength set · '+reps+' reps',display:weight+' kg × '+reps+' reps',at:new Date().toISOString()});renderSportResult();return
  }
  if(action==='record-generic'){const value=+$('resultGenericValue').value,unit=$('resultGenericUnit').value||'units';if(!Number.isFinite(value))return;recordAttempt(value,unit,'Result');return}
 }
