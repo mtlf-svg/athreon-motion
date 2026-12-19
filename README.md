@@ -24,6 +24,18 @@ The current pose model does not directly track balls, rackets, shuttlecocks, bar
 
 To reach a genuinely elite standard, each discipline needs its own validated datasets, task-specific object and event tracking, reference measurements and review by qualified coaches and biomechanics specialists. The current output is not a certified biomechanics assessment, medical assessment or safety clearance.
 
+## Live scoring and performance results
+
+- Tennis: point scoring with Love / 15 / 30 / 40, deuce, advantage, games, sets and a tie-break at 6–6. Best-of-three and best-of-five formats are available.
+- Badminton: rally-point scoring, best of three games, 21 points, win by two and a cap at 30.
+- Volleyball: rally-point scoring, best of five sets, 25 points per set and 15 in the deciding set, win by two.
+- Handball and football: live goal counters; basketball: 1-, 2- and 3-point scoring.
+- Long jump and throwing events: calibrated two-point distance measurement and attempt recording.
+- Sprint, middle / long-distance and hurdles: manually started stopwatch with saved time entries.
+- High jump: height and cleared / failed attempt log; gymnastics: entered routine score; strength training: load and repetitions log.
+
+Match events are entered by tapping the winning side; the app does not yet infer tennis points, goals or ball contacts automatically from video. Long-jump and throwing distances are measured from user-selected video points after scale calibration. Camera angle, perspective, reference-plane alignment and correct choice of endpoints affect accuracy. This is a measurement aid, not certified competition judging or timing equipment.
+
 ## Privacy and local processing
 
 The selected video is processed locally in the browser and is not uploaded to an ATHREON server. The MediaPipe library and pose model are downloaded from public sources when the analysis is first run. The app does not require a paid AI API or subscription. MediaPipe documents its task output and privacy information in the [official Pose Landmarker documentation](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker).
