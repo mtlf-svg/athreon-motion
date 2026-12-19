@@ -752,6 +752,10 @@ function sportFindings(sportKey,summary,rows) {
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
+function sportDisplayName(key){
+  const button=document.querySelector('[data-sport="'+key+'"]');
+  return button&&button.childNodes[1]?button.childNodes[1].textContent.trim():((SPORTS[key]||SPORTS.general).name);
+}
 function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const base=SPORTS[sportKey]||SPORTS.general;
   const profile=SPORT_EXPERTS[sportKey]||SPORT_EXPERTS.general;
@@ -773,7 +777,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const emptyMetrics=Object.keys(summary).length===0;
   const usesWorld=samples.some(sample=>sample.worldLandmarks);
   const render=
-    '<div class="ai-summary"><strong>'+escapeHTML(base.name)+' · '+escapeHTML(profile.specialty)+'</strong><small>Körper erkannt in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Erkannte Körperpunkte: '+quality+'%. Uses estimated 3D world landmarks when available, otherwise aspect-corrected 2D image landmarks.</small></div>'+
+    '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse'+'</strong><small>Körper erkannt in '+detected+' von '+totalFrames+' Videobildern ('+percent+'%). Sichtbarkeit der benötigten Körperpunkte: '+quality+'%. Die Messung nutzt geschätzte 3D- oder 2D-Körperpunkte.</small></div>'+
     (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
     '<div class="ai-feedback"><h3>Hinweise zu deiner Sportart</h3><ul>'+feedback+'</ul></div>'+
     '<div class="ai-feedback"><h3>Diese Bewegungsphasen prüfen</h3><ul>'+phases+'</ul></div>'+
