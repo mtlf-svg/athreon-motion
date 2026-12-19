@@ -36,6 +36,7 @@
 .ai-feedback ul{margin:0;padding-left:17px;display:grid;gap:8px}
 .ai-feedback li{font-size:11px;color:#d9e0d5;line-height:1.45}
 .ai-feedback li small{display:block;color:var(--muted);margin-top:2px}
+.ai-trend-grid{display:grid;gap:6px;margin-top:8px}.ai-trend-head,.ai-trend-row{display:grid;grid-template-columns:minmax(105px,1.15fr) repeat(3,minmax(0,1fr));gap:5px;align-items:center}.ai-trend-head span{font-size:9px;color:var(--muted);line-height:1.25}.ai-trend-row strong,.ai-trend-row span{padding:7px 5px;border:1px solid var(--line);border-radius:6px;background:#111811;font-size:10px;font-variant-numeric:tabular-nums}.ai-trend-row strong{color:var(--white)}.ai-trend-row span{text-align:center}.ai-feedback>small{display:block;margin-top:8px;font-size:9px;line-height:1.4}
 .ai-disclaimer{margin-top:12px;font-size:9px;color:var(--muted);line-height:1.5}
 #poseCanvas{pointer-events:none}
 @media(max-width:520px){.ai-metrics{grid-template-columns:1fr 1fr}.ai-actions{align-items:stretch}}
@@ -288,8 +289,9 @@ function finishPoint(p,n){
       const inverse=invertHomography(transform),reference=inverse&&mapHomography(inverse,{x:mapped.x,y:0});
       if(!reference){$('hint').textContent='Der Messstrahl konnte nicht sicher auf die Absprunglinie zurückgerechnet werden. Bitte erneut markieren.';return}
       extra.referencePoint={x:reference.x*width,y:reference.y*height};
-      extra.quality=check.depthPixels>=35&&check.area>=500?'good':'limited';
-      extra.warning=extra.quality==='limited'?'Die 20-cm-Bohlenkante ist im Video nur '+check.depthPixels.toFixed(0)+' Pixel tief. Die Weite ist deshalb eine grobe Schätzung; filme die Bohle näher und schärfer.':'';
+      extra.quality=check.depthPixels>=100&&check.area>=1800?'good':check.depthPixels>=45&&check.area>=700?'medium':'limited';
+      extra.qualityLabel=extra.quality==='good'?'gute Bildbasis':extra.quality==='medium'?'eingeschränkte Bildbasis':'schwache Bildbasis';
+      extra.warning=extra.quality==='good'?'':extra.quality==='medium'?'Die 20-cm-Bohlenkante ist nur '+check.depthPixels.toFixed(0)+' Pixel tief. Die Perspektivkorrektur kann dadurch merklich empfindlich auf Klickfehler reagieren.':'Die Bohle ist im Video zu klein oder unscharf ('+check.depthPixels.toFixed(0)+' Pixel Tiefe). Das Ergebnis ist nur eine grobe Schätzung; bitte näher und schärfer filmen.';
       extra.boardDepthPixels=Number(check.depthPixels.toFixed(1));
     }else if(calibration){
       const meters=pixels*calibration;
@@ -427,7 +429,7 @@ function renderDistanceResult(state,sport){
  return '<div class="result-summary"><div><span>LETZTE MESSUNG</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(2)+' m':'—')+'</strong></div>'+
  '<div class="result-small">'+actionText+'</div>'+
  '<div class="result-action-row"><button class="primary" data-result-action="measure">'+(sport==='long-jump'?'Weitsprung messen':'Wurfweite messen')+'</button></div>'+
- (sport==='long-jump'?'<div class="result-small">ATHREON entzerrt die Bodenperspektive anhand der vier Bohlen-Ecken. Beim fünften Punkt hilft eine 2,5-fache Zoomlupe. Markiere den dem Brett nächstgelegenen Abdruckrand, nicht die Schuhmitte. Die Messung bleibt eine Video-Schätzung.</div>'+(mark&&mark.warning?'<div class="result-small" style="color:var(--orange)">'+mark.warning+'</div>':'')+'<div class="result-small">Für offizielle Wettkampfergebnisse ist eine regelgerechte Messung vor Ort maßgeblich.</div>':'<div class="result-small">Für Speer, Kugel und Diskus wird weiterhin eine bekannte Referenzstrecke benötigt. Ohne Maßstab im Bild kann eine Kamera keine verlässlichen Meterwerte bestimmen.</div>')+
+ (sport==='long-jump'?'<div class="result-small">ATHREON entzerrt die Bodenperspektive anhand der vier Bohlen-Ecken. Beim fünften Punkt hilft eine 2,5-fache Zoomlupe. Markiere den dem Brett nächstgelegenen Abdruckrand, nicht die Schuhmitte. Die Messung bleibt eine Video-Schätzung.</div>'+(mark&&mark.qualityLabel?'<div class="result-small">Bildbasis: <strong>'+mark.qualityLabel+'</strong> · sichtbare Bohlen-Tiefe: '+mark.boardDepthPixels+' px</div>':'')+(mark&&mark.warning?'<div class="result-small" style="color:var(--orange)">'+mark.warning+'</div>':'')+'<div class="result-small">Für offizielle Wettkampfergebnisse ist eine regelgerechte Messung vor Ort maßgeblich.</div>':'<div class="result-small">Für Speer, Kugel und Diskus wird weiterhin eine bekannte Referenzstrecke benötigt. Ohne Maßstab im Bild kann eine Kamera keine verlässlichen Meterwerte bestimmen.</div>')+
  '<div class="result-action-row"><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Versuch speichern</button></div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';
 }
@@ -823,6 +825,14 @@ function sportDisplayName(key){
   const button=document.querySelector('[data-sport="'+key+'"]');
   return button&&button.childNodes[1]?button.childNodes[1].textContent.trim():((SPORTS[key]||SPORTS.general).name);
 }
+function renderVideoTrend(samples,rows,keys,duration) {
+  const metricKeys=keys.filter(key=>['knee','hip','elbow','shoulder','ankle','trunk'].includes(key)).slice(0,3);
+  if(!samples.length||!metricKeys.length||!(duration>0))return '';
+  const sections=[{name:'Erster Abschnitt',start:0,end:1/3},{name:'Mittlerer Abschnitt',start:1/3,end:2/3},{name:'Letzter Abschnitt',start:2/3,end:1}];
+  const data=metricKeys.map(key=>{const values=sections.map(section=>{const selected=rows.map((row,i)=>({time:samples[i]&&samples[i].time,value:row&&row[key]})).filter(item=>item&&Number.isFinite(item.time)&&Number.isFinite(item.value)&&item.time/duration>=section.start&&(section.end===1?item.time/duration<=section.end:item.time/duration<section.end)).map(item=>item.value);return selected.length>=3?medianOf(selected):null});return{key,values}}).filter(item=>item.values.some(Number.isFinite));
+  if(!data.length)return '';
+  return '<div class="ai-feedback"><h3>Bewegungsverlauf im Video</h3><div class="ai-trend-grid"><div class="ai-trend-head"><span>Messwert</span>'+sections.map(section=>'<span>'+section.name+'</span>').join('')+'</div>'+data.map(item=>'<div class="ai-trend-row"><strong>'+escapeHTML(metricLabel(item.key))+'</strong>'+item.values.map(value=>'<span>'+(Number.isFinite(value)?value.toFixed(1)+'°':'—')+'</span>').join('')+'</div>').join('')+'</div><small class="muted">Zeitliche Drittel des Clips – keine automatisch erkannten Technikphasen.</small></div>';
+}
 function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const base=SPORTS[sportKey]||SPORTS.general;
   const profile=SPORT_EXPERTS[sportKey]||SPORT_EXPERTS.general;
@@ -852,6 +862,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
     '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse</strong><small>Modell: '+escapeHTML(activeModelLabel)+' · erkannte Bilder: '+detected+'/'+totalFrames+' ('+percent+'%) · Sichtbarkeit der benötigten Körperpunkte: '+quality+'% · zeitliche Abdeckung: '+temporalCoverage+'%.</small></div>'+
     '<div class="ai-summary"><strong>Messqualität: '+confidenceLabel+' · '+confidence+'/100</strong><small>Der Wert beschreibt nur die technische Bild- und Trackingqualität, nicht die sportliche Leistung.</small></div>'+
     (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
+    renderVideoTrend(samples,metricsByFrame,profile.focus,clipDuration)+
     '<div class="ai-feedback"><h3>Individuelle Hinweise für '+escapeHTML(base.name)+'</h3><ul>'+feedback+'</ul></div>'+
     '<div class="ai-feedback"><h3>Bewegungsphasen deiner Sportart</h3><ul>'+phases+'</ul></div>'+
     '<div class="ai-feedback"><h3>Aufnahme verbessern</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
@@ -897,7 +908,7 @@ async function analyse() {
     const duration=probe.duration;
     const sportKey=$ai('discipline').value;
     const fastSports=new Set(['sprint','long-jump','high-jump','hurdles','javelin','shot-put','discus','handball','football','basketball','volleyball','tennis','badminton','gymnastics']);
-    const targetFps=fastSports.has(sportKey)?12:8;
+    const targetFps=fastSports.has(sportKey)?20:10;
     const intervals=Math.max(1,Math.min(720,Math.ceil(duration*targetFps)));
     const totalFrames=intervals+1;
     const samples=[],metricsByFrame=[];
