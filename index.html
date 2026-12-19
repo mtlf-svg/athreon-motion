@@ -8,6 +8,38 @@
 <style>
 :root{color-scheme:dark;--bg:#101510;--panel:#181f19;--line:#2c372d;--muted:#9aa69a;--lime:#c8f169;--white:#f3f5ef;--orange:#ff8364}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px/1.5 Inter,ui-sans-serif,system-ui,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#202a20;color:var(--white);padding:9px 13px}button:hover{border-color:var(--lime)}button.primary{background:var(--lime);color:#101510;border-color:var(--lime);font-weight:750}.app{max-width:1600px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-weight:900;letter-spacing:.13em;font-size:17px}.brand small{display:block;color:var(--lime);font-size:9px;letter-spacing:.23em}.tag{color:var(--muted);font-size:12px}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:26px 0 20px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--lime);font-weight:800}.hero h1{font-size:clamp(28px,4vw,48px);line-height:1.04;margin:8px 0}.hero p{color:var(--muted);margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.panelhead h2{margin:0;font-size:15px}.label{color:var(--muted);font-size:10px;letter-spacing:.13em}.viewer{display:grid;grid-template-columns:1fr;gap:10px}.viewer.compare{grid-template-columns:1fr 1fr}.stage{position:relative;background:#080b08;border:1px solid var(--line);border-radius:9px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}.stage video{display:block;width:100%;height:100%;object-fit:contain}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.empty{position:absolute;text-align:center;padding:20px;color:var(--muted)}.empty strong{display:block;color:var(--white);font-size:15px;margin-bottom:4px}.stage.loaded .empty{display:none}.hud{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:8px}.timeline{display:flex;gap:9px;align-items:center;margin:15px 0}.timeline input{flex:1;accent-color:var(--lime)}.transport{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.transport .play{background:var(--lime);color:#101510;font-weight:800}.transport select,.settings input,.settings select,.settings textarea{background:#101710;color:var(--white);border:1px solid var(--line);border-radius:7px;padding:8px}.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.tools button.active{border-color:var(--lime);background:#28351f;color:var(--lime)}.tools button{padding:10px 6px}.settings{display:grid;gap:11px}.settings label{display:grid;gap:5px;color:var(--muted);font-size:11px}.settings input,.settings select,.settings textarea{width:100%}.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat div{background:#111811;border:1px solid var(--line);border-radius:8px;padding:10px}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{font-size:18px}.results{margin-top:16px}.results table{width:100%;border-collapse:collapse;font-size:12px}.results th,.results td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}.results th{color:var(--muted);font-size:10px;letter-spacing:.1em}.muted{color:var(--muted)}.footer{margin-top:18px;border-top:1px solid var(--line);padding:14px 0;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.hidden{display:none!important}.drop{outline:2px dashed var(--lime);outline-offset:-8px}@media(max-width:950px){.layout{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.viewer.compare{grid-template-columns:1fr}}@media(max-width:520px){.app{padding:13px}.top{align-items:start}.tag{display:none}.tools{grid-template-columns:repeat(2,1fr)}.actions button{flex:1}}
+
+.ai-panel{border-color:#3a4936;background:linear-gradient(160deg,#1b251a,#171e18)}
+.ai-badge{font-size:9px;letter-spacing:.13em;color:var(--lime);border:1px solid #536544;border-radius:20px;padding:4px 8px}
+.ai-intro{font-size:12px;color:var(--muted);margin:0 0 13px}
+.ai-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ai-actions button{flex:1;min-width:145px}
+.ai-toggle{display:flex!important;grid-auto-flow:column;align-items:center;gap:7px!important;font-size:11px!important;color:var(--muted)!important}
+.ai-toggle input{width:auto!important;accent-color:var(--lime)}
+.ai-status{margin:12px 0 7px;font-size:11px;color:var(--muted);min-height:17px}
+.ai-status[data-state="error"]{color:#ff9b83}.ai-status[data-state="success"]{color:var(--lime)}
+.ai-progress{display:flex;align-items:center;gap:10px;margin:6px 0 13px}
+.ai-progress progress{width:100%;height:7px;accent-color:var(--lime)}
+.ai-progress span{font-size:10px;color:var(--muted);min-width:35px;text-align:right}
+.ai-results{display:grid;gap:10px}
+.ai-empty{border:1px dashed #465240;border-radius:9px;padding:15px;text-align:center;color:var(--muted);font-size:11px}
+.ai-summary{background:#111811;border:1px solid var(--line);border-radius:9px;padding:11px}
+.ai-summary strong{display:block;font-size:13px;margin-bottom:3px}
+.ai-summary small{color:var(--muted);font-size:10px}
+.ai-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ai-metric{background:#111811;border:1px solid var(--line);border-radius:8px;padding:9px}
+.ai-metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.ai-metric strong{display:block;font-size:18px;margin-top:3px}
+.ai-metric span{font-size:9px;color:var(--muted)}
+.ai-feedback{border:1px solid var(--line);border-radius:9px;padding:11px}
+.ai-feedback h3{margin:0 0 8px;font-size:12px}
+.ai-feedback ul{margin:0;padding-left:17px;display:grid;gap:8px}
+.ai-feedback li{font-size:11px;color:#d9e0d5;line-height:1.45}
+.ai-feedback li small{display:block;color:var(--muted);margin-top:2px}
+.ai-disclaimer{margin-top:12px;font-size:9px;color:var(--muted);line-height:1.5}
+#poseCanvas{pointer-events:none}
+@media(max-width:520px){.ai-metrics{grid-template-columns:1fr 1fr}.ai-actions{align-items:stretch}}
+
 </style>
 </head>
 <body>
@@ -16,7 +48,7 @@
 <section class="hero"><div><div class="eyebrow">ATHLETICS VIDEO ANALYSIS</div><h1>Movement, <span style="color:var(--lime)">in detail.</span></h1><p>Review every frame. Measure what matters. Build better movement.</p></div><div class="actions"><button id="compare">Compare videos</button><button id="open" class="primary">＋ Open video</button><input id="file" type="file" accept="video/*" hidden><input id="file2" type="file" accept="video/*" hidden></div></section>
 <div class="layout"><main>
 <section class="panel"><div class="panelhead"><div><div class="label">PLAYBACK STUDIO</div><h2>Video workspace</h2></div><span class="label" id="status">NO SOURCE</span></div>
-<div class="viewer" id="viewer"><div><div class="stage" id="stage"><video id="video" playsinline preload="metadata"></video><canvas id="canvas"></canvas><div class="empty"><strong>Drop your footage here</strong>MP4, MOV, WebM and other browser-supported formats<br><button id="choose" class="primary" style="margin-top:12px">Choose video</button><p class="muted">Video stays locally in your browser.</p></div></div><div class="hud"><span>PRIMARY VIEW</span><span id="resolution">—</span></div></div>
+<div class="viewer" id="viewer"><div><div class="stage" id="stage"><video id="video" playsinline preload="metadata"></video><canvas id="canvas"></canvas><canvas id="poseCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas><div class="empty"><strong>Drop your footage here</strong>MP4, MOV, WebM and other browser-supported formats<br><button id="choose" class="primary" style="margin-top:12px">Choose video</button><p class="muted">Video stays locally in your browser.</p></div></div><div class="hud"><span>PRIMARY VIEW</span><span id="resolution">—</span></div></div>
 <div id="second" class="hidden"><div class="stage"><video id="video2" playsinline preload="metadata"></video><div class="empty"><strong>Comparison view</strong>Choose a second video</div></div><div class="hud"><span>SECONDARY VIEW</span><button id="choose2">Add video</button></div></div></div>
 <div class="timeline"><span id="time">00:00.000</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="duration">00:00.000</span></div>
 <div class="transport"><button id="back" title="Previous frame">|◀</button><button id="play" class="play">▶ Play</button><button id="next" title="Next frame">▶|</button><button id="reset">Reset</button><select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label class="muted">Step FPS <input id="fps" type="number" min="1" max="240" value="30" style="width:60px;background:#101710;color:white;border:1px solid var(--line);border-radius:6px;padding:6px"></label></div>
@@ -25,7 +57,35 @@
 </main>
 <aside class="settings">
 <section class="panel"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Select a tool, then interact with the video. Measurements are drawn directly over the frame.</p></section>
-<section class="panel"><div class="panelhead"><div><div class="label">PROPERTIES</div><h2>Analysis settings</h2></div></div><div class="settings"><label>Known calibration distance (metres)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>CALIBRATION</small><strong id="calStatus">Not set</strong></div><div><small>ANNOTATIONS</small><strong id="markCount">0</strong></div></div><label>Session name<input id="sessionName" value="Untitled analysis"></label><label>Discipline<select id="discipline"><option>General movement</option><option>Sprint</option><option>Long jump</option><option>High jump</option><option>Javelin</option><option>Shot put</option><option>Discus</option><option>Other</option></select></label><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
+<section class="panel"><div class="panelhead"><div><div class="label">PROPERTIES</div><h2>Analysis settings</h2></div></div><div class="settings"><label>Known calibration distance (metres)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>CALIBRATION</small><strong id="calStatus">Not set</strong></div><div><small>ANNOTATIONS</small><strong id="markCount">0</strong></div></div><label>Session name<input id="sessionName" value="Untitled analysis"></label><label>Sport / discipline<select id="discipline">
+<optgroup label="Athletics">
+<option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option>
+</optgroup>
+<optgroup label="Team sports">
+<option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option>
+</optgroup>
+<optgroup label="Racket sports">
+<option value="tennis">Tennis</option><option value="badminton">Badminton</option>
+</optgroup>
+<optgroup label="Other sports">
+<option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
+</optgroup>
+</select></label><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
+
+<section class="panel ai-panel">
+  <div class="panelhead"><div><div class="label">SPORT-SPECIFIC COACHING</div><h2>AI movement assistant</h2></div><span class="ai-badge">ON-DEVICE</span></div>
+  <p class="ai-intro" id="aiIntro">Choose a sport and analyse your video. The pose model tracks body landmarks and the assistant turns measurable movement patterns into sport-specific review points.</p>
+  <div class="ai-actions">
+    <button id="aiAnalyze" class="primary">✦ Analyse movement</button>
+    <label class="ai-toggle"><input id="showPose" type="checkbox"> Show pose skeleton</label>
+  </div>
+  <div class="ai-status" id="aiStatus" role="status">Ready when a video is loaded.</div>
+  <div class="ai-progress hidden" id="aiProgressWrap"><progress id="aiProgress" max="100" value="0"></progress><span id="aiProgressText">0%</span></div>
+  <div id="aiResults" class="ai-results">
+    <div class="ai-empty">Your movement analysis will appear here.</div>
+  </div>
+  <div class="ai-disclaimer">Coaching support, not a certified biomechanics assessment. The model estimates 2D body landmarks; it does not identify a ball, racket, bar, throwing implement, ground forces or competition result. Use a fixed camera and keep the athlete's full body visible.</div>
+</section>
 <section class="panel"><div class="panelhead"><div><div class="label">LOCAL HISTORY</div><h2>Saved sessions</h2></div></div><div id="history" class="muted">Saved sessions appear here.</div></section>
 </aside></div>
 <footer class="footer"><span>ATHREON MOTION · WEB PREVIEW 0.1.0</span><span>LOCAL-FIRST VIDEO ANALYSIS · EVERY MOVEMENT. MEASURED.</span></footer>
@@ -54,7 +114,7 @@ function makeMark(type,points,label){return{type,points,label,time:v.currentTime
 canvas.addEventListener('pointercancel',()=>{dragging=false;pts=[];draw()});
 $('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show()}};
 $('undo').onclick=()=>{marks.pop();show()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show()}};
-$('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration};}
+$('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,aiAnalysis:window.athreonLatestAIReport||null};}
 function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Could not save in this browser. Export the report instead.')}}
 function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'No saved sessions yet.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -62,5 +122,323 @@ $('export').onclick=()=>download(new Blob([JSON.stringify(data(),null,2)],{type:
 $('capture').onclick=()=>{if(!v.videoWidth){alert('Load a video first.');return}const out=document.createElement('canvas');out.width=v.videoWidth;out.height=v.videoHeight;const c=out.getContext('2d');c.drawImage(v,0,0);c.drawImage(canvas,0,0,out.width,out.height);out.toBlob(b=>download(b,'athreon-motion-frame.png'))};
 $('overlay')?.addEventListener('change',draw);const overlayCheck=document.createElement('input');overlayCheck.type='checkbox';overlayCheck.id='overlay';overlayCheck.checked=true;overlayCheck.hidden=true;document.body.append(overlayCheck);window.addEventListener('resize',resize);history();show();resize();
 })();
+</script>
+
+<script type="module">
+const video = document.getElementById('video');
+const stage = document.getElementById('stage');
+const poseCanvas = document.getElementById('poseCanvas');
+const poseCtx = poseCanvas.getContext('2d');
+const $ai = id => document.getElementById(id);
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const LIB_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs';
+const LINKS = [[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32]];
+const SPORTS = {
+  general:{name:'General movement',keys:['knee','hip','elbow','trunk'],cues:['Review the most important action phase frame by frame; a clip-wide average can hide changes between preparation, execution and recovery.','Re-record from a fixed side or front-oblique camera angle if joints are hidden.']},
+  sprint:{name:'Sprint',keys:['knee','hip','trunk'],cues:['Compare the first acceleration steps with upright maximum-speed running separately. The model does not measure ground-contact time, force or running speed.','Review arm action and foot placement at full speed; the pose model tracks body joints but not the track surface or force application.']},
+  distance:{name:'Middle / long-distance running',keys:['knee','hip','elbow','trunk'],cues:['Compare posture and arm carriage across several sections of the run rather than judging one isolated frame.','This video check cannot measure pace, aerobic efficiency, ground-contact forces or fatigue reliably.']},
+  'long-jump':{name:'Long jump',keys:['knee','hip','trunk'],cues:['Review the final two strides, board contact and flight as separate phases. The model does not detect the take-off board or landing mark.','Check whether posture remains controlled as the body moves from approach into take-off; do not treat one average angle as an ideal target.']},
+  'high-jump':{name:'High jump',keys:['knee','hip','trunk'],cues:['Compare approach, take-off, flight and landing separately. The model cannot identify bar clearance or the exact take-off point.','Use a side view for the approach and a suitable oblique view for body position over the bar.']},
+  hurdles:{name:'Hurdles',keys:['knee','hip','trunk'],cues:['Review the lead leg and trail leg separately at hurdle clearance and landing. A single average blends different movement phases.','The model does not detect hurdle contact or measure clearance height. Keep both legs visible.']},
+  javelin:{name:'Javelin',keys:['elbow','shoulder','trunk'],cues:['Review withdrawal, blocking action, release and follow-through as separate phases. The javelin and release point are not tracked.','Avoid judging throwing-arm angles without checking the camera view and the athlete’s individual technique.']},
+  'shot-put':{name:'Shot put',keys:['elbow','shoulder','trunk'],cues:['Review the preparation, power position, release and recovery separately. The shot and release velocity are not detected.','Use the video to inspect body alignment; this model cannot measure force or implement speed.']},
+  discus:{name:'Discus',keys:['elbow','shoulder','trunk'],cues:['Compare entry, rotation, delivery and recovery separately. The discus trajectory and release point are not tracked.','A single 2D view cannot fully measure rotational technique or angular velocity.']},
+  handball:{name:'Handball',keys:['elbow','shoulder','trunk'],cues:['Review the throwing preparation, arm acceleration, release and follow-through separately. The ball and release point are not tracked.','Also inspect the support-leg position and trunk control in the original footage; joint angles alone do not describe the whole throw.']},
+  football:{name:'Football / Soccer',keys:['knee','hip','trunk'],cues:['Review the plant leg, kicking leg and follow-through separately. The ball, foot-ball contact and ball trajectory are not detected.','Use a side view for the kicking sequence and keep the support foot in frame.']},
+  basketball:{name:'Basketball',keys:['knee','hip','elbow','trunk'],cues:['Compare the loading, take-off and landing phases separately when reviewing a jump or shot. The ball and basket are not tracked.','For landings, review knee and hip alignment from the front as well as the side.']},
+  volleyball:{name:'Volleyball',keys:['knee','hip','elbow','shoulder'],cues:['Review approach, take-off, arm swing, contact and landing separately. The ball and hand-ball contact are not detected.','A front-oblique and a side view can reveal different parts of the movement; one camera cannot show every plane.']},
+  tennis:{name:'Tennis',keys:['elbow','shoulder','trunk','hip'],cues:['Review preparation, acceleration, contact and follow-through separately for forehands, backhands or serves. The racket and ball contact are not tracked.','Check the kinetic chain from hips and trunk to shoulder and elbow; the 2D model cannot measure racket speed or spin.']},
+  badminton:{name:'Badminton',keys:['elbow','shoulder','trunk','hip'],cues:['Review preparation, overhead acceleration, contact and recovery separately. The racket, shuttle and contact point are not detected.','Check footwork and trunk balance in the original footage; the pose model cannot measure shuttle speed.']},
+  gymnastics:{name:'Gymnastics',keys:['shoulder','hip','knee','trunk'],cues:['Split the routine into individual elements and review take-off, flight and landing separately. The model does not score a routine or detect apparatus contact.','Check body-line consistency and joint visibility; camera perspective can distort apparent angles.']},
+  strength:{name:'Strength training',keys:['hip','knee','elbow','trunk'],cues:['Review the eccentric, bottom, concentric and lockout phases separately. The model does not detect the barbell, load or force.','For loaded exercises, use a side view for hinge and squat patterns and a front view to inspect left-right alignment. Do not use this as a safety clearance.']}
+};
+let landmarkerPromise = null;
+let poseFrames = [];
+let lastReport = null;
+let busy = false;
+
+function status(message, state) {
+  const el = $ai('aiStatus');
+  el.textContent = message;
+  el.dataset.state = state || 'normal';
+}
+function waitForMedia(el, eventName, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      el.removeEventListener(eventName, done);
+      reject(new Error('Video loading timed out. Try another video format.'));
+    }, timeoutMs || 12000);
+    function done() { clearTimeout(timer); resolve(); }
+    el.addEventListener(eventName, done, { once: true });
+  });
+}
+async function loadPoseModel() {
+  if (!landmarkerPromise) {
+    landmarkerPromise = (async () => {
+      status('Loading on-device pose model…', 'normal');
+      const api = await import(LIB_URL);
+      const common = {
+        runningMode: 'VIDEO',
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.45,
+        minPosePresenceConfidence: 0.45,
+        minTrackingConfidence: 0.45
+      };
+      try {
+        return await api.PoseLandmarker.createFromOptions({
+          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+          ...common
+        });
+      } catch (gpuError) {
+        status('GPU unavailable; switching to CPU mode…', 'normal');
+        return await api.PoseLandmarker.createFromOptions({
+          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
+          ...common
+        });
+      }
+    })().catch(error => { landmarkerPromise = null; throw error; });
+  }
+  return landmarkerPromise;
+}
+function pointVisible(p, ids) {
+  return ids.every(i => p[i] && (p[i].visibility == null || p[i].visibility >= 0.35));
+}
+function jointAngle(a, b, c) {
+  const abx = a.x - b.x, aby = a.y - b.y;
+  const cbx = c.x - b.x, cby = c.y - b.y;
+  const denominator = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
+  if (!denominator) return null;
+  const cosine = Math.max(-1, Math.min(1, (abx * cbx + aby * cby) / denominator));
+  return Math.acos(cosine) * 180 / Math.PI;
+}
+function averageAngles(p, left, right) {
+  const found = [];
+  if (pointVisible(p, left)) found.push(jointAngle(p[left[0]], p[left[1]], p[left[2]]));
+  if (pointVisible(p, right)) found.push(jointAngle(p[right[0]], p[right[1]], p[right[2]]));
+  const usable = found.filter(Number.isFinite);
+  return usable.length ? usable.reduce((a,b)=>a+b,0)/usable.length : null;
+}
+function calculateMetrics(p) {
+  const knee = averageAngles(p,[23,25,27],[24,26,28]);
+  const hip = averageAngles(p,[11,23,25],[12,24,26]);
+  const elbow = averageAngles(p,[11,13,15],[12,14,16]);
+  const shoulder = averageAngles(p,[23,11,13],[24,12,14]);
+  let trunk = null;
+  if (pointVisible(p,[11,12,23,24])) {
+    const sx=(p[11].x+p[12].x)/2, sy=(p[11].y+p[12].y)/2;
+    const hx=(p[23].x+p[24].x)/2, hy=(p[23].y+p[24].y)/2;
+    trunk=Math.atan2(Math.abs(hx-sx),Math.abs(hy-sy))*180/Math.PI;
+  }
+  return {knee,hip,elbow,shoulder,trunk};
+}
+function mean(values) {
+  const usable=values.filter(Number.isFinite);
+  return usable.length ? usable.reduce((a,b)=>a+b,0)/usable.length : null;
+}
+function getSideMetric(metric) {
+  if (metric==='trunk') return ['trunk'];
+  return [metric];
+}
+function metricLabel(key) {
+  return ({knee:'Knee angle',hip:'Hip angle',elbow:'Elbow angle',shoulder:'Shoulder angle',trunk:'Torso inclination'})[key] || key;
+}
+function metricUnit(key) { return key==='trunk' ? '° from vertical' : '°'; }
+function metricObservation(key, value, sport) {
+  const n=value.toFixed(1)+'°';
+  if (key==='knee') {
+    if (value<130) return 'Average knee angle is '+n+'. The sampled positions are relatively flexed. Compare loading or landing frames with push-off and extension phases; one angle should not be held throughout the action.';
+    if (value>170) return 'Average knee angle is '+n+'. The knee appears close to extension in many sampled frames. Check that this matches the action phase and avoid forcing a locked position under load.';
+    return 'Average knee angle is '+n+'. Knee position changes through the clip; review the key action phase frame by frame rather than treating the average as a target.';
+  }
+  if (key==='hip') {
+    if (value<105) return 'Average hip angle is '+n+'. The hip appears relatively closed in the sampled view. Review whether hip extension happens at the intended point in the movement.';
+    if (value>165) return 'Average hip angle is '+n+'. The hip stays relatively open in many samples. Compare this with the loading and recovery phases of the selected sport.';
+    return 'Average hip angle is '+n+'. Use the pose overlay to inspect how the hip angle changes between preparation and execution.';
+  }
+  if (key==='elbow') {
+    if (value<95) return 'Average elbow angle is '+n+'. The arm stays relatively flexed in the sampled frames. For throws and racket actions, compare preparation, acceleration and follow-through separately.';
+    if (value>160) return 'Average elbow angle is '+n+'. The elbow approaches full extension in many samples. Check whether extension occurs at the right phase rather than too early.';
+    return 'Average elbow angle is '+n+'. Review the arm action at the key phase; a clip-wide average cannot establish the ideal release or contact position.';
+  }
+  if (key==='shoulder') {
+    if (value<55) return 'Average shoulder angle is '+n+'. The upper arm stays relatively close to the trunk in the sampled view. Check this against the selected skill’s preparation and execution phases.';
+    if (value>135) return 'Average shoulder angle is '+n+'. The upper arm is elevated in many samples. Review whether this elevation is controlled and appropriate for the action phase.';
+    return 'Average shoulder angle is '+n+'. Compare shoulder position with trunk and elbow movement through the action.';
+  }
+  if (key==='trunk') {
+    if (value>25) return 'Average torso inclination is '+n+' from vertical in the camera plane. Review trunk control through the key phase; camera perspective can exaggerate this angle.';
+    if (value<8) return 'Average torso inclination is '+n+' from vertical. The trunk appears relatively upright in this view. Check whether that matches the selected movement phase.';
+    return 'Average torso inclination is '+n+' from vertical. Check how trunk position changes between preparation, execution and recovery.';
+  }
+  return metricLabel(key)+' average: '+n;
+}
+function buildReport(samples, metricsByFrame, sportKey, totalFrames) {
+  const sport=SPORTS[sportKey]||SPORTS.general;
+  const summary={};
+  sport.keys.forEach(key=>{
+    const values=metricsByFrame.map(x=>x[key]).filter(Number.isFinite);
+    if(values.length) summary[key]={mean:mean(values),min:Math.min(...values),max:Math.max(...values),samples:values.length};
+  });
+  const metricCards=Object.entries(summary).map(([key,data])=>(
+    '<div class="ai-metric"><small>'+metricLabel(key)+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>range '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' samples</span></div>'
+  )).join('');
+  const detected=samples.length;
+  const percent=totalFrames?Math.round(detected/totalFrames*100):0;
+  const observations=Object.entries(summary).map(([key,data])=>metricObservation(key,data.mean,sportKey));
+  const cues=sport.cues;
+  const feedback=observations.concat(cues).map(x=>'<li>'+x+'</li>').join('');
+  const emptyMetrics=Object.keys(summary).length===0;
+  return {
+    app:'ATHREON Motion',
+    sport:sport.name,
+    analysedAt:new Date().toISOString(),
+    analysedFrames:totalFrames,
+    detectedFrames:detected,
+    detectionRate:percent,
+    metrics:summary,
+    feedback:observations.concat(cues),
+    render:
+      '<div class="ai-summary"><strong>'+sport.name+' · movement review</strong><small>Pose detected in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Body landmarks are estimates, not ground-truth measurements.</small></div>'+
+      (emptyMetrics?'<div class="ai-empty">Not enough visible body landmarks for reliable joint-angle estimates. Try a brighter video with the athlete fully in frame.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
+      '<div class="ai-feedback"><h3>What to review next</h3><ul>'+feedback+'</ul></div>'
+  };
+}
+async function seekTo(el, time) {
+  if (Math.abs(el.currentTime-time)<0.015 && el.readyState>=2) return;
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{el.removeEventListener('seeked',done);reject(new Error('Could not decode a video frame.'))},8000);
+    function done(){clearTimeout(timer);resolve()}
+    el.addEventListener('seeked',done,{once:true});
+    el.currentTime=time;
+  });
+}
+async function analyse() {
+  if (busy) return;
+  if (!video.src || !video.videoWidth || !Number.isFinite(video.duration) || video.duration<=0) {
+    status('Load a video before starting the analysis.','error');
+    return;
+  }
+  busy=true;
+  const button=$ai('aiAnalyze');
+  button.disabled=true;
+  button.textContent='Analysing…';
+  $ai('aiProgressWrap').classList.remove('hidden');
+  $ai('aiProgress').value=0;
+  $ai('aiProgressText').textContent='0%';
+  $ai('aiResults').innerHTML='<div class="ai-empty">Preparing video and pose model…</div>';
+  try {
+    const landmarker=await loadPoseModel();
+    const source=video.currentSrc||video.src;
+    const probe=document.createElement('video');
+    probe.muted=true;probe.playsInline=true;probe.preload='auto';probe.src=source;
+    if(probe.readyState<1) await waitForMedia(probe,'loadedmetadata',15000);
+    if(probe.readyState<2) await waitForMedia(probe,'loadeddata',15000);
+    const duration=probe.duration;
+    const interval=Math.max(0.20,duration/240);
+    const totalFrames=Math.min(241,Math.floor(duration/interval)+1);
+    const samples=[],metricsByFrame=[];
+    poseFrames=[];
+    status('Analysing '+totalFrames+' sampled frames on this device…','normal');
+    let index=0,lastTimestamp=-1;
+    for(let t=0;t<duration+0.001;t+=interval) {
+      const current=Math.min(t,duration);
+      await seekTo(probe,current);
+      const timestamp=Math.max(lastTimestamp+1,Math.round(current*1000));
+      lastTimestamp=timestamp;
+      const result=landmarker.detectForVideo(probe,timestamp);
+      const lm=result.landmarks&&result.landmarks[0];
+      if(lm&&lm.length>=33) {
+        const points=lm.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility}));
+        const metrics=calculateMetrics(points);
+        samples.push({time:current,landmarks:points});
+        metricsByFrame.push(metrics);
+      } else {
+        poseFrames.push({time:current,landmarks:null});
+      }
+      index++;
+      if(lm&&lm.length>=33) poseFrames.push({time:current,landmarks:samples[samples.length-1].landmarks});
+      const pct=Math.min(100,Math.round(index/totalFrames*100));
+      $ai('aiProgress').value=pct;
+      $ai('aiProgressText').textContent=pct+'%';
+      if(index%8===0) await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(current>=duration) break;
+    }
+    const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index);
+    lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};
+    window.athreonLatestAIReport=report;
+    $ai('aiResults').innerHTML=report.render;
+    status('Analysis complete · '+report.detectedFrames+' frames with pose detection.','success');
+    drawPoseAt(video.currentTime);
+    if (probe.src) probe.removeAttribute('src');
+    probe.load();
+  } catch(error) {
+    console.error('ATHREON Motion analysis error:',error);
+    status('Analysis failed: '+(error&&error.message?error.message:'Unknown error'),'error');
+    $ai('aiResults').innerHTML='<div class="ai-empty">The video could not be analysed. Check the internet connection for the model download, then try again with an MP4 or WebM video.</div>';
+  } finally {
+    busy=false;
+    button.disabled=false;
+    button.textContent='✦ Analyse movement';
+    $ai('aiProgressWrap').classList.add('hidden');
+  }
+}
+function resizePoseCanvas() {
+  const rect=stage.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  poseCanvas.width=Math.max(1,Math.round(rect.width*dpr));
+  poseCanvas.height=Math.max(1,Math.round(rect.height*dpr));
+  poseCtx.setTransform(dpr,0,0,dpr,0,0);
+  drawPoseAt(video.currentTime);
+}
+function drawPoseAt(time) {
+  const rect=stage.getBoundingClientRect();
+  const w=rect.width,h=rect.height,dpr=window.devicePixelRatio||1;
+  poseCtx.clearRect(0,0,poseCanvas.width/dpr,poseCanvas.height/dpr);
+  if(!$ai('showPose').checked||!poseFrames.length||!video.videoWidth||!video.videoHeight) return;
+  let nearest=null,distance=Infinity;
+  for(const frame of poseFrames) {
+    if(!frame.landmarks) continue;
+    const delta=Math.abs(frame.time-time);
+    if(delta<distance){distance=delta;nearest=frame}
+  }
+  if(!nearest||distance>0.6) return;
+  const scale=Math.min(w/video.videoWidth,h/video.videoHeight);
+  const drawW=video.videoWidth*scale,drawH=video.videoHeight*scale;
+  const ox=(w-drawW)/2,oy=(h-drawH)/2;
+  const lm=nearest.landmarks;
+  poseCtx.lineWidth=2;
+  poseCtx.strokeStyle='#c8f169';
+  poseCtx.fillStyle='#ff8364';
+  for(const pair of LINKS) {
+    const a=lm[pair[0]],b=lm[pair[1]];
+    if(!a||!b||a.visibility<0.35||b.visibility<0.35) continue;
+    poseCtx.beginPath();
+    poseCtx.moveTo(ox+a.x*drawW,oy+a.y*drawH);
+    poseCtx.lineTo(ox+b.x*drawW,oy+b.y*drawH);
+    poseCtx.stroke();
+  }
+  lm.forEach(p=>{
+    if(p.visibility<0.4) return;
+    poseCtx.beginPath();
+    poseCtx.arc(ox+p.x*drawW,oy+p.y*drawH,3,0,Math.PI*2);
+    poseCtx.fill();
+  });
+}
+$ai('aiAnalyze').addEventListener('click',analyse);
+$ai('showPose').addEventListener('change',()=>{
+  poseCanvas.style.display=$ai('showPose').checked?'block':'none';
+  drawPoseAt(video.currentTime);
+});
+video.addEventListener('timeupdate',()=>drawPoseAt(video.currentTime));
+video.addEventListener('loadedmetadata',resizePoseCanvas);
+window.addEventListener('resize',resizePoseCanvas);
+if('ResizeObserver'in window) new ResizeObserver(resizePoseCanvas).observe(stage);
+const discipline=$ai('discipline');
+discipline.addEventListener('change',()=>{
+  const sport=SPORTS[discipline.value]||SPORTS.general;
+  $ai('aiIntro').textContent='Selected: '+sport.name+'. '+sport.cues[0]+' Upload a clip and run the on-device pose analysis.';
+  if(lastReport&&lastReport.sport!==sport.name) status('Sport changed. Run a new analysis to update the coaching checks.','normal');
+});
+window.addEventListener('beforeunload',()=>{});
 </script>
 </body></html>
