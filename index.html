@@ -40,13 +40,76 @@
 #poseCanvas{pointer-events:none}
 @media(max-width:520px){.ai-metrics{grid-template-columns:1fr 1fr}.ai-actions{align-items:stretch}}
 
+
+.layout{grid-template-columns:196px minmax(0,1fr) 300px;align-items:start}
+.sport-nav{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;padding:13px}
+.sport-nav-heading{padding:3px 3px 13px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.sport-nav-heading h2{font-size:16px;margin:5px 0}
+.sport-nav-heading p{font-size:10px;color:var(--muted);line-height:1.45;margin:0}
+.sport-group{display:grid;gap:3px;margin:0 0 15px}
+.sport-group-title{font-size:8px;letter-spacing:.15em;font-weight:800;color:#849080;padding:4px 7px 5px}
+.sport-choice{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 8px;font-size:11px;background:transparent;border-color:transparent;color:#c5cec1;white-space:nowrap}
+.sport-choice span{width:18px;height:18px;display:grid;place-items:center;border-radius:5px;background:#222d21;color:#9eae91;font-size:10px;flex:none}
+.sport-choice:hover{background:#202a20;border-color:#43523d}
+.sport-choice[aria-pressed="true"]{background:#29371f;border-color:#637b45;color:var(--lime);font-weight:750}
+.sport-choice[aria-pressed="true"] span{background:#384b29;color:var(--lime)}
+#discipline{display:none!important}
+@media(max-width:1120px){.layout{grid-template-columns:178px minmax(0,1fr) 280px;gap:12px}.app{padding:16px}}
+@media(max-width:950px){
+ .layout{grid-template-columns:1fr}
+ .sport-nav{position:relative;top:auto;max-height:none;overflow:visible}
+ .sport-nav-heading{padding-bottom:9px}
+ .sport-nav-heading p{max-width:none}
+ .sport-group{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:3px 0 7px;margin-bottom:5px;scrollbar-width:thin}
+ .sport-group-title{position:sticky;left:0;min-width:110px;background:var(--panel);z-index:1}
+ .sport-choice{width:auto;flex:none}
+}
+@media(max-width:520px){.app{padding:13px}.sport-nav{padding:10px}.sport-group-title{min-width:94px;font-size:7px}.sport-choice{font-size:10px;padding:7px}.sport-nav-heading h2{font-size:14px}}
+
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top"><div class="brand">ATHREON<small>MOTION</small></div><div class="tag">EVERY MOVEMENT. MEASURED.</div><div class="actions"><button id="save">Save session</button><button id="export" class="primary">Export report</button></div></header>
 <section class="hero"><div><div class="eyebrow">ATHLETICS VIDEO ANALYSIS</div><h1>Movement, <span style="color:var(--lime)">in detail.</span></h1><p>Review every frame. Measure what matters. Build better movement.</p></div><div class="actions"><button id="compare">Compare videos</button><button id="open" class="primary">＋ Open video</button><input id="file" type="file" accept="video/*" hidden><input id="file2" type="file" accept="video/*" hidden></div></section>
-<div class="layout"><main>
+<div class="layout">
+<nav class="sport-nav panel" aria-label="Choose a sport">
+  <div class="sport-nav-heading">
+    <div class="label">YOUR WORKSPACE</div>
+    <h2>Sportarten</h2>
+    <p>Wähle deine Disziplin für die passende Bewegungsanalyse.</p>
+  </div>
+  <div class="sport-group">
+    <div class="sport-group-title">LEICHTATHLETIK</div>
+    <button class="sport-choice" type="button" data-sport="sprint" aria-pressed="false"><span>↗</span>Sprint</button>
+    <button class="sport-choice" type="button" data-sport="distance" aria-pressed="false"><span>◷</span>Mittel- & Langstrecke</button>
+    <button class="sport-choice" type="button" data-sport="long-jump" aria-pressed="false"><span>↗</span>Weitsprung</button>
+    <button class="sport-choice" type="button" data-sport="high-jump" aria-pressed="false"><span>⌁</span>Hochsprung</button>
+    <button class="sport-choice" type="button" data-sport="hurdles" aria-pressed="false"><span>▥</span>Hürdenlauf</button>
+    <button class="sport-choice" type="button" data-sport="javelin" aria-pressed="false"><span>➶</span>Speerwurf</button>
+    <button class="sport-choice" type="button" data-sport="shot-put" aria-pressed="false"><span>●</span>Kugelstoßen</button>
+    <button class="sport-choice" type="button" data-sport="discus" aria-pressed="false"><span>◉</span>Diskuswurf</button>
+  </div>
+  <div class="sport-group">
+    <div class="sport-group-title">MANNSCHAFTSSPORT</div>
+    <button class="sport-choice" type="button" data-sport="handball" aria-pressed="false"><span>◉</span>Handball</button>
+    <button class="sport-choice" type="button" data-sport="football" aria-pressed="false"><span>◉</span>Fußball</button>
+    <button class="sport-choice" type="button" data-sport="basketball" aria-pressed="false"><span>◉</span>Basketball</button>
+    <button class="sport-choice" type="button" data-sport="volleyball" aria-pressed="false"><span>◉</span>Volleyball</button>
+  </div>
+  <div class="sport-group">
+    <div class="sport-group-title">RÜCKSCHLAGSPORT</div>
+    <button class="sport-choice" type="button" data-sport="tennis" aria-pressed="false"><span>⌁</span>Tennis</button>
+    <button class="sport-choice" type="button" data-sport="badminton" aria-pressed="false"><span>⌁</span>Badminton</button>
+  </div>
+  <div class="sport-group">
+    <div class="sport-group-title">WEITERE SPORTARTEN</div>
+    <button class="sport-choice" type="button" data-sport="gymnastics" aria-pressed="false"><span>✳</span>Turnen</button>
+    <button class="sport-choice" type="button" data-sport="strength" aria-pressed="false"><span>↗</span>Krafttraining</button>
+    <button class="sport-choice" type="button" data-sport="general" aria-pressed="true"><span>＋</span>Allgemeine Bewegung</button>
+  </div>
+</nav>
+<main>
 <section class="panel"><div class="panelhead"><div><div class="label">PLAYBACK STUDIO</div><h2>Video workspace</h2></div><span class="label" id="status">NO SOURCE</span></div>
 <div class="viewer" id="viewer"><div><div class="stage" id="stage"><video id="video" playsinline preload="metadata"></video><canvas id="canvas"></canvas><canvas id="poseCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas><div class="empty"><strong>Drop your footage here</strong>MP4, MOV, WebM and other browser-supported formats<br><button id="choose" class="primary" style="margin-top:12px">Choose video</button><p class="muted">Video stays locally in your browser.</p></div></div><div class="hud"><span>PRIMARY VIEW</span><span id="resolution">—</span></div></div>
 <div id="second" class="hidden"><div class="stage"><video id="video2" playsinline preload="metadata"></video><div class="empty"><strong>Comparison view</strong>Choose a second video</div></div><div class="hud"><span>SECONDARY VIEW</span><button id="choose2">Add video</button></div></div></div>
@@ -57,20 +120,9 @@
 </main>
 <aside class="settings">
 <section class="panel"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Select a tool, then interact with the video. Measurements are drawn directly over the frame.</p></section>
-<section class="panel"><div class="panelhead"><div><div class="label">PROPERTIES</div><h2>Analysis settings</h2></div></div><div class="settings"><label>Known calibration distance (metres)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>CALIBRATION</small><strong id="calStatus">Not set</strong></div><div><small>ANNOTATIONS</small><strong id="markCount">0</strong></div></div><label>Session name<input id="sessionName" value="Untitled analysis"></label><label>Sport / discipline<select id="discipline">
-<optgroup label="Athletics">
-<option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option>
-</optgroup>
-<optgroup label="Team sports">
-<option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option>
-</optgroup>
-<optgroup label="Racket sports">
-<option value="tennis">Tennis</option><option value="badminton">Badminton</option>
-</optgroup>
-<optgroup label="Other sports">
-<option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
-</optgroup>
-</select></label><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
+<section class="panel"><div class="panelhead"><div><div class="label">PROPERTIES</div><h2>Analysis settings</h2></div></div><div class="settings"><label>Known calibration distance (metres)<input id="known" type="number" min=".001" step=".001" value="1"></label><div class="stat"><div><small>CALIBRATION</small><strong id="calStatus">Not set</strong></div><div><small>ANNOTATIONS</small><strong id="markCount">0</strong></div></div><label>Session name<input id="sessionName" value="Untitled analysis"></label><select id="discipline" aria-label="Selected sport">
+<option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option><option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
+</select><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
 
 <section class="panel ai-panel">
   <div class="panelhead"><div><div class="label">SPORT-SPECIFIC COACHING</div><h2>AI movement assistant</h2></div><span class="ai-badge">ON-DEVICE</span></div>
@@ -434,7 +486,21 @@ video.addEventListener('loadedmetadata',resizePoseCanvas);
 window.addEventListener('resize',resizePoseCanvas);
 if('ResizeObserver'in window) new ResizeObserver(resizePoseCanvas).observe(stage);
 const discipline=$ai('discipline');
+const sportButtons=[...document.querySelectorAll('[data-sport]')];
+function syncSportNav(){
+  sportButtons.forEach(button=>{
+    const active=button.dataset.sport===discipline.value;
+    button.setAttribute('aria-pressed',String(active));
+  });
+}
+sportButtons.forEach(button=>button.addEventListener('click',()=>{
+  if(button.dataset.sport===discipline.value)return;
+  discipline.value=button.dataset.sport;
+  discipline.dispatchEvent(new Event('change',{bubbles:true}));
+}));
+syncSportNav();
 discipline.addEventListener('change',()=>{
+  syncSportNav();
   const sport=SPORTS[discipline.value]||SPORTS.general;
   $ai('aiIntro').textContent='Selected: '+sport.name+'. '+sport.cues[0]+' Upload a clip and run the on-device pose analysis.';
   if(lastReport&&lastReport.sport!==sport.name) status('Sport changed. Run a new analysis to update the coaching checks.','normal');
