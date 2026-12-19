@@ -395,13 +395,12 @@ function setActiveTool(toolName){
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
  const heading=sport==='long-jump'?'Weite':'Wurfweite';
- const actionText=sport==='long-jump'?'1. Absprunglinie an zwei Stellen anklicken. 2. Nächsten Abdruck im Sand anklicken. ATHREON berechnet die senkrechte Weite.':'Referenzlinie und nächsten Landepunkt im Video markieren.'
+ const actionText=sport==='long-jump'?'Die Absprungbohle und der Landebereich müssen vollständig sichtbar sein. Die Weite wird von der Absprunglinie bis zum nächstgelegenen Abdruck bestimmt.':'Der Abwurfpunkt und der erste Auftreffpunkt müssen sichtbar sein.'
  return '<div class="result-summary"><div><span>LETZTE MESSUNG</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
- '<div class="result-small">Zuerst die Videomessung mit einer bekannten Strecke einstellen. Danach: '+actionText+' Filme möglichst seitlich und halte die Kamera ruhig.</div>'+
- '<div class="result-action-row"><button data-result-action="calibrate">① Strecke einstellen</button><button class="primary" data-result-action="measure">② '+(sport==='long-jump'?'Weite messen':'Strecke messen')+'</button></div>'+
- '<label class="result-small">Bekannte Strecke (Meter)<input class="result-input" id="resultKnownDistance" type="number" min="0.001" step="0.001" value="'+(Number.isFinite(+$('known').value)?$('known').value:'1')+'"></label>'+
- '<div class="result-action-row"><button data-result-action="apply-reference">Wert übernehmen</button><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Versuch speichern</button></div>'+
- '<div class="result-small">'+(calibration?'Messung eingestellt · '+(1/calibration).toFixed(1)+' Pixel pro Meter':'Noch nicht eingestellt. Bitte zuerst eine bekannte Strecke markieren.')+'</div>'+
+ '<div class="result-small">'+actionText+'</div>'+
+ '<div class="result-action-row"><button class="primary" data-result-action="measure">'+(sport==='long-jump'?'Weite im Video bestimmen':'Wurfweite im Video bestimmen')+'</button></div>'+
+ '<div class="result-small">Hinweis: Eine exakte Meterangabe ohne manuelle Kalibrierung ist nur möglich, wenn ATHREON im Video eine bekannte Referenz wie die genormte Absprungbohle zuverlässig automatisch erkennt. Diese automatische Erkennung ist noch nicht integriert; bis dahin wird keine erfundene Weite angezeigt.</div>'+
+ '<div class="result-action-row"><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Versuch speichern</button></div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';
 }
 function renderTimeResult(state){
@@ -552,24 +551,30 @@ async function loadPoseModel() {
   if (!landmarkerPromise) {
     landmarkerPromise = (async () => {
       const api = await import(LIB_URL);
+      // MediaPipe Tasks requires a resolved WASM fileset as the first argument.
+      // Omitting it can cause an internal "canvas" undefined error during setup.
+      const vision = await api.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm'
+      );
       const common = {runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
       const attempts = [
-        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full model · GPU'},
         {url:MODEL_URL_FULL,delegate:'CPU',label:'Full model · CPU'},
-        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite fallback · GPU'},
-        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite fallback · CPU'}
+        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full model · GPU'},
+        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite fallback · CPU'},
+        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite fallback · GPU'}
       ];
       let lastError=null;
       for(const attempt of attempts) {
         try {
-          status('Lade Bewegungsmodell …','normal');
-          return await api.PoseLandmarker.createFromOptions({baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});
+          status('Bewegungsmodell wird vorbereitet …','normal');
+          const instance=await api.PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});
+          return instance;
         } catch(error) {
           lastError=error;
           console.warn('Pose model attempt failed:',attempt.label,error);
         }
       }
-      throw lastError||new Error('No pose model could be loaded.');
+      throw lastError||new Error('Modell konnte nicht geladen werden.');
     })().catch(error=>{landmarkerPromise=null;throw error;});
   }
   return landmarkerPromise;
@@ -889,8 +894,14 @@ async function analyse() {
     probe.load();
   } catch(error) {
     console.error('ATHREON Motion analysis error:',error);
-    status('Analyse fehlgeschlagen: '+(error&&error.message?error.message:'Unbekannter Fehler'),'error');
-    $ai('aiResults').innerHTML='<div class="ai-empty">The video could not be analysed. Check the internet connection for the model download, then try again with an MP4 or WebM video.</div>';
+    const raw=String(error&&error.message||'');
+    const friendly=/network|fetch|wasm|model|download|fileset/i.test(raw)
+      ? 'Das Bewegungsmodell konnte nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen.'
+      : /video|media|seek|decode/i.test(raw)
+        ? 'Das Video konnte nicht vollständig gelesen werden. Bitte ein MP4- oder WebM-Video verwenden.'
+        : 'Die Analyse konnte gerade nicht abgeschlossen werden. Bitte Video erneut laden und noch einmal starten.';
+    status(friendly,'error');
+    $ai('aiResults').innerHTML='<div class="ai-empty">'+friendly+'</div>';
   } finally {
     busy=false;
     button.disabled=false;
