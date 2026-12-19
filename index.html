@@ -66,6 +66,38 @@
 }
 @media(max-width:520px){.app{padding:13px}.sport-nav{padding:10px}.sport-group-title{min-width:94px;font-size:7px}.sport-choice{font-size:10px;padding:7px}.sport-nav-heading h2{font-size:14px}}
 
+
+.sport-result-panel{border-color:#3a4936;background:linear-gradient(160deg,#1c261b,#171e18)}
+.result-score-names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.result-score-names label{display:grid;gap:4px;color:var(--muted);font-size:10px}
+.result-score-names input,.result-input{width:100%;min-width:0;background:#101710;color:var(--white);border:1px solid var(--line);border-radius:7px;padding:8px}
+.result-scoreboard{display:grid;gap:6px;margin:10px 0}
+.result-score-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(34px,.7fr));gap:5px;align-items:center}
+.result-score-row span,.result-score-row strong{padding:7px 5px;text-align:center;background:#111811;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.result-score-row span:first-child,.result-score-row strong:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-score-head span{background:transparent;border:0;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+.result-point-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.result-point-actions button{min-height:44px}
+.result-point-actions button.primary{background:var(--lime);color:#101510;border-color:var(--lime)}
+.result-status{font-size:11px;color:var(--lime);margin:7px 0;min-height:16px}
+.result-history{font-size:10px;color:var(--muted);padding:8px;background:#111811;border-radius:7px;margin:8px 0}
+.result-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111811;border:1px solid var(--line);border-radius:8px;padding:11px;margin:8px 0}
+.result-summary strong{font-size:19px;color:var(--lime);font-variant-numeric:tabular-nums}
+.result-summary span{font-size:10px;color:var(--muted)}
+.result-action-row{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.result-action-row button{flex:1}
+.result-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.result-field-grid label{display:grid;gap:4px;color:var(--muted);font-size:10px}
+.result-attempts{display:grid;gap:5px;margin-top:8px}
+.result-attempt{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;background:#111811;color:var(--muted);font-size:10px}
+.result-note{font-size:9px;line-height:1.45;color:var(--muted);margin:10px 0 0}
+.result-controls{display:flex;gap:7px;margin-top:10px}
+.result-controls button{flex:1;font-size:10px}
+.result-small{font-size:10px;color:var(--muted);line-height:1.45;margin:7px 0}
+.result-timer{font-size:27px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-align:center;padding:12px;color:var(--lime);background:#111811;border-radius:8px}
+#sportResultContent button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.result-score-row{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(30px,.7fr))}.result-score-row span,.result-score-row strong{font-size:10px;padding:6px 3px}}
+
 </style>
 </head>
 <body>
@@ -124,6 +156,12 @@
 <option value="sprint">Sprint</option><option value="distance">Middle / long-distance running</option><option value="long-jump">Long jump</option><option value="high-jump">High jump</option><option value="hurdles">Hurdles</option><option value="javelin">Javelin</option><option value="shot-put">Shot put</option><option value="discus">Discus</option><option value="handball">Handball</option><option value="football">Football / Soccer</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="gymnastics">Gymnastics</option><option value="strength">Strength training</option><option value="general" selected>General movement</option>
 </select><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
 
+<section class="panel sport-result-panel" id="sportResultPanel">
+  <div class="panelhead"><div><div class="label">LIVE SCORE & PERFORMANCE</div><h2 id="sportResultTitle">Sport result</h2></div><span class="ai-badge" id="sportResultType">RESULT</span></div>
+  <div id="sportResultContent"></div>
+  <div class="result-controls"><button id="resultUndo" type="button">↶ Undo</button><button id="resultReset" type="button">Reset result</button></div>
+  <p class="result-note" id="sportResultNote">Results are included in saved sessions and the exported report.</p>
+</section>
 <section class="panel ai-panel">
   <div class="panelhead"><div><div class="label">SPORT-SPECIFIC COACHING</div><h2>Sport expert analysis</h2></div><span class="ai-badge">17 SPORT PROFILES</span></div>
   <p class="ai-intro" id="aiIntro">Each discipline has its own analysis profile: relevant movement phases, measurements, camera setup and sport-specific checks. Body pose is estimated on your device.</p>
@@ -147,8 +185,10 @@
 const $=id=>document.getElementById(id),v=$('video'),v2=$('video2'),canvas=$('canvas'),ctx=canvas.getContext('2d');let url=null,url2=null,tool='select',start=null,marks=[],calibration=null,dragging=false,pts=[],sync=true;
 const fmt=t=>{if(!Number.isFinite(t))t=0;let m=Math.floor(t/60),s=(t%60).toFixed(3).padStart(6,'0');return String(m).padStart(2,'0')+':'+s};
 function resize(){const r=$('stage').getBoundingClientRect();const d=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));ctx.setTransform(d,0,0,d,0,0);draw()}
-function xy(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){m.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else{ctx.moveTo(m.points[0].x,m.points[0].y);m.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();m.points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,m.points[m.points.length-1].x+7,m.points[m.points.length-1].y-7)}}}
+function videoRect(){const r=$('stage').getBoundingClientRect(),iw=v.videoWidth||r.width,ih=v.videoHeight||r.height,scale=Math.min(r.width/iw,r.height/ih),w=iw*scale,h=ih*scale;return{left:(r.width-w)/2,top:(r.height-h)/2,width:w,height:h}}
+function xy(e){const r=canvas.getBoundingClientRect(),box=videoRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<box.left||y<box.top||x>box.left+box.width||y>box.top+box.height)return null;return{x:(x-box.left)/box.width*(v.videoWidth||1),y:(y-box.top)/box.height*(v.videoHeight||1)}}
+function screenPoint(p){const box=videoRect();return{x:box.left+p.x/(v.videoWidth||1)*box.width,y:box.top+p.y/(v.videoHeight||1)*box.height}}
+function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){const points=m.points.map(screenPoint);ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else{ctx.moveTo(points[0].x,points[0].y);points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,points[points.length-1].x+7,points[points.length-1].y-7)}}}
 function show(){ $('status').textContent=v.src?'LOCAL SESSION':'NO SOURCE';$('stage').classList.toggle('loaded',!!v.src);$('resolution').textContent=v.videoWidth? v.videoWidth+' × '+v.videoHeight:'—';$('duration').textContent=fmt(v.duration);$('seek').value=v.duration?v.currentTime/v.duration*1000:0;$('time').textContent=fmt(v.currentTime);$('markCount').textContent=marks.length;$('count').textContent=marks.length+' ITEMS';$('calStatus').textContent=calibration?'Ready':'Not set';draw();renderRows()}
 function renderRows(){$('rows').innerHTML=marks.length?marks.map((m,i)=>'<tr><td>'+m.type.toUpperCase()+'</td><td>'+m.label+'</td><td>'+fmt(m.time)+'</td><td><button data-remove="'+i+'">×</button></td></tr>').join():'<tr><td colspan="4" class="muted">No measurements yet.</td></tr>'}
 function addFile(file,second=false){if(!file)return;if(!file.type.startsWith('video/')){alert('Please choose a video file.');return}if(second){if(url2)URL.revokeObjectURL(url2);url2=URL.createObjectURL(file);v2.src=url2;$('second').classList.remove('hidden');$('viewer').classList.add('compare');v2.load()}else{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);v.src=url;v.load();$('fileName')?.remove();$('stage').classList.add('loaded')} }
@@ -157,21 +197,234 @@ $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classLi
 v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Play';
 $('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
-canvas.addEventListener('pointerdown',e=>{if(!v.src)return;const p=xy(e);if(tool==='select')return;dragging=true;start=p;pts=[p];canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=xy(e);if(tool==='free'){pts.push(p);drawTemp()}});
-function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.lineWidth=2;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
-canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;const p=xy(e);if(tool==='free'){if(pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'))}else if(tool==='angle'){pts.push(p);finishPoint(p,3)}else{pts.push(p);finishPoint(p,2)}pts=[];show()});
-function finishPoint(p,n){if(pts.length<n)return;let label=tool;if(tool==='distance'||tool==='calibrate'){const a=pts[0],b=pts[1],pixels=Math.hypot(b.x-a.x,b.y-a.y);if(tool==='calibrate'){const known=+$('known').value;if(known>0&&pixels>0){calibration=known/pixels;label='Scale calibrated';}else label='Invalid calibration'}else label=calibration?(pixels*calibration).toFixed(3)+' m':pixels.toFixed(1)+' px'}else if(tool==='angle'){const [a,b,c]=pts,ang=Math.acos(Math.max(-1,Math.min(1,((a.x-b.x)*(c.x-b.x)+(a.y-b.y)*(c.y-b.y))/(Math.hypot(a.x-b.x,a.y-b.y)*Math.hypot(c.x-b.x,c.y-b.y)))))*180/Math.PI;label=ang.toFixed(1)+'°'}marks.push(makeMark(tool,pts.slice(),label))}
-function makeMark(type,points,label){return{type,points,label,time:v.currentTime,color:'#c8f169'}}
+canvas.addEventListener('pointerdown',e=>{
+  if(!v.src)return;
+  const p=xy(e);if(!p){$('hint').textContent='Click inside the visible video image, not the black margins.';return}
+  if(tool==='select')return;
+  if(tool==='free'){dragging=true;pts=[p];canvas.setPointerCapture(e.pointerId);return}
+  const needed=tool==='angle'?3:2;
+  pts.push(p);
+  drawTemp();
+  if(pts.length>=needed){finishPoint(p,needed);pts=[];show()}
+  else $('hint').textContent=tool==='angle'?'Select point 2 of 3, then point 3.':'Select point 2 of 2.';
+});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=xy(e);if(p){pts.push(p);drawTemp()}});
+function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.lineWidth=2;const points=pts.map(screenPoint);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show()});
+function finishPoint(p,n){
+  if(pts.length<n)return;
+  const selected=pts.slice(0,n);
+  let label=tool,extra={};
+  if(tool==='distance'||tool==='calibrate'){
+    const a=selected[0],b=selected[1],pixels=Math.hypot(b.x-a.x,b.y-a.y);
+    if(tool==='calibrate'){
+      const known=+$('known').value;
+      if(known>0&&pixels>0){calibration=known/pixels;label='Scale calibrated · '+known+' m';}
+      else label='Invalid calibration';
+    }else if(calibration){
+      const meters=pixels*calibration;
+      label=meters.toFixed(3)+' m';
+      extra.value=meters;extra.unit='m';
+    }else{
+      label=pixels.toFixed(1)+' px';
+    }
+  }else if(tool==='angle'){
+    const [a,b,c]=selected,ab=Math.hypot(a.x-b.x,a.y-b.y),cb=Math.hypot(c.x-b.x,c.y-b.y);
+    if(ab&&cb){const cosine=((a.x-b.x)*(c.x-b.x)+(a.y-b.y)*(c.y-b.y))/(ab*cb);label=(Math.acos(Math.max(-1,Math.min(1,cosine)))*180/Math.PI).toFixed(1)+'°'}
+    else label='Undefined angle';
+  }
+  marks.push({...makeMark(tool,selected,label),...extra});
+}function makeMark(type,points,label){return{type,points,label,time:v.currentTime,color:'#c8f169'}}
 canvas.addEventListener('pointercancel',()=>{dragging=false;pts=[];draw()});
 $('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show()}};
 $('undo').onclick=()=>{marks.pop();show()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show()}};
-$('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,aiAnalysis:window.athreonLatestAIReport||null};}
+$('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,sportResult:JSON.parse(JSON.stringify(getResultState())),aiAnalysis:window.athreonLatestAIReport||null};}
 function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Could not save in this browser. Export the report instead.')}}
 function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'No saved sessions yet.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('export').onclick=()=>download(new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),'athreon-motion-session.json');function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('capture').onclick=()=>{if(!v.videoWidth){alert('Load a video first.');return}const out=document.createElement('canvas');out.width=v.videoWidth;out.height=v.videoHeight;const c=out.getContext('2d');c.drawImage(v,0,0);c.drawImage(canvas,0,0,out.width,out.height);out.toBlob(b=>download(b,'athreon-motion-frame.png'))};
+
+// Per-discipline scorekeeping and performance recording
+const resultStates={},resultUndoStacks={};
+let activeResultSport='general';
+function newResultState(sport){
+  const teamSports=['football','handball','basketball','volleyball','badminton'];
+  const players=teamSports.includes(sport)?['Team A','Team B']:['Player 1','Player 2'];
+  return {sport,players,points:[0,0],games:[0,0],sets:[0,0],score:[0,0],tb:[0,0],tiebreak:false,setHistory:[],attempts:[],complete:false,setsToWin:2,timerRunning:false,timerStart:0,timerElapsed:0,lastTime:null};
+}
+function getResultState(){if(!resultStates[activeResultSport])resultStates[activeResultSport]=newResultState(activeResultSport);return resultStates[activeResultSport]}
+function snapshotResult(){const state=getResultState();const stack=resultUndoStacks[activeResultSport]||(resultUndoStacks[activeResultSport]=[]);stack.push(JSON.stringify(state));if(stack.length>60)stack.shift()}
+function resultUndo(){const stack=resultUndoStacks[activeResultSport]||[];if(stack.length){resultStates[activeResultSport]=JSON.parse(stack.pop());renderSportResult()}}
+function safeResultName(value){return esc(value||'Player')}
+function resultHistoryMarkup(state){
+  if(!state.attempts.length)return '<div class="result-small">No results recorded yet.</div>';
+  return '<div class="result-attempts">'+state.attempts.slice(-5).reverse().map((a,i)=>'<div class="result-attempt"><span>#'+(state.attempts.length-i)+' · '+esc(a.label||'Attempt')+'</span><strong>'+esc(a.display||String(a.value))+'</strong></div>').join('')+'</div>';
+}
+function scoreNames(state){
+ return '<div class="result-score-names">'+state.players.map((name,i)=>'<label>'+('SIDE '+(i+1))+'<input class="result-input" data-player-name="'+i+'" value="'+safeResultName(name)+'"></label>').join('')+'</div>';
+}
+function scoreRow(label,a,b,head){
+ return '<div class="result-score-row '+(head?'result-score-head':'')+'"><span>'+label+'</span><span>'+a+'</span><span>'+b+'</span></div>';
+}
+function tennisPointLabel(points,opponent){
+ if(points<3&&opponent<3)return ['0','15','30'][points]||'40';
+ if(points===opponent)return '40';
+ return points>opponent?'AD':'40';
+}
+function renderTennis(state){
+ const deuce=state.points[0]>=3&&state.points[1]>=3;
+ const pointA=state.tiebreak?String(state.tb[0]):tennisPointLabel(state.points[0],state.points[1]);
+ const pointB=state.tiebreak?String(state.tb[1]):tennisPointLabel(state.points[1],state.points[0]);
+ const status=state.complete?'MATCH FINISHED · '+state.players[state.sets[0]>=state.setsToWin?0:1]+' WINS':state.tiebreak?'TIE-BREAK · first to 7, win by 2':deuce?'DEUCE / ADVANTAGE':('Sets to win: '+state.setsToWin);
+ return scoreNames(state)+
+  '<div class="result-scoreboard">'+
+  '<div class="result-score-row result-score-head"><span>PLAYER</span><span>SETS</span><span>GAMES</span><span>POINTS</span></div>'+
+  '<div class="result-score-row"><span>'+safeResultName(state.players[0])+'</span><strong>'+state.sets[0]+'</strong><strong>'+state.games[0]+'</strong><strong>'+pointA+'</strong></div>'+
+  '<div class="result-score-row"><span>'+safeResultName(state.players[1])+'</span><strong>'+state.sets[1]+'</strong><strong>'+state.games[1]+'</strong><strong>'+pointB+'</strong></div></div>'+
+  '<div class="result-status">'+status+'</div>'+
+  '<div class="result-history">Completed sets: '+(state.setHistory.length?state.setHistory.map(x=>x[0]+'–'+x[1]).join(' · '):'—')+'</div>'+
+  '<label class="result-small">Match format <select class="result-input" data-match-format><option value="3" '+(state.setsToWin===2?'selected':'')+'>Best of 3 sets</option><option value="5" '+(state.setsToWin===3?'selected':'')+'>Best of 5 sets</option></select></label>'+
+  '<div class="result-point-actions"><button class="primary" data-score-action="point" data-side="0" '+(state.complete?'disabled':'')+'>Point · '+safeResultName(state.players[0])+'</button><button class="primary" data-score-action="point" data-side="1" '+(state.complete?'disabled':'')+'>Point · '+safeResultName(state.players[1])+'</button></div>'+
+  '<div class="result-small">Tap once after every point. Advantage, deuce, games, sets and tie-breaks are calculated automatically.</div>';
+}
+function completeSet(state,winner){
+ state.sets[winner]++;state.setHistory.push([...state.games]);state.games=[0,0];state.points=[0,0];state.tb=[0,0];state.tiebreak=false;
+ if(state.sets[winner]>=state.setsToWin)state.complete=true;
+}
+function tennisPoint(side){
+ const s=getResultState();if(s.complete)return;snapshotResult();
+ if(s.tiebreak){
+   s.tb[side]++;
+   if(s.tb[side]>=7&&s.tb[side]-s.tb[1-side]>=2){s.games[side]++;completeSet(s,side)}
+ }else{
+   s.points[side]++;
+   if(s.points[side]>=4&&s.points[side]-s.points[1-side]>=2){
+     s.games[side]++;s.points=[0,0];
+     if(s.games[side]>=6&&s.games[side]-s.games[1-side]>=2)completeSet(s,side);
+     else if(s.games[0]===6&&s.games[1]===6)s.tiebreak=true;
+   }
+ }
+ renderSportResult();
+}
+function renderRallyScore(state,sport){
+ const target=sport==='volleyball'?(state.sets[0]+state.sets[1]>=4?15:25):21;
+ const max=sport==='badminton'?30:Infinity;
+ return scoreNames(state)+
+ '<div class="result-scoreboard"><div class="result-score-row result-score-head"><span>SIDE</span><span>SETS</span><span>POINTS</span><span>—</span></div>'+
+ '<div class="result-score-row"><span>'+safeResultName(state.players[0])+'</span><strong>'+state.sets[0]+'</strong><strong>'+state.score[0]+'</strong><span>—</span></div>'+
+ '<div class="result-score-row"><span>'+safeResultName(state.players[1])+'</span><strong>'+state.sets[1]+'</strong><strong>'+state.score[1]+'</strong><span>—</span></div></div>'+
+ '<div class="result-status">'+(state.complete?'MATCH FINISHED':(sport==='volleyball'?'Current set target: '+target+' · win by 2':'Current game target: 21 · win by 2, maximum 30'))+'</div>'+
+ '<div class="result-history">Set results: '+(state.setHistory.length?state.setHistory.map(x=>x[0]+'–'+x[1]).join(' · '):'—')+'</div>'+
+ '<div class="result-point-actions"><button class="primary" data-score-action="rally" data-side="0" '+(state.complete?'disabled':'')+'>Point · '+safeResultName(state.players[0])+'</button><button class="primary" data-score-action="rally" data-side="1" '+(state.complete?'disabled':'')+'>Point · '+safeResultName(state.players[1])+'</button></div>'+
+ '<div class="result-small">Tap the side that wins each rally. Set and match scores update automatically.</div>';
+}
+function rallyPoint(side,sport){
+ const s=getResultState();if(s.complete)return;snapshotResult();s.score[side]++;
+ let target=sport==='volleyball'?(s.sets[0]+s.sets[1]>=4?15:25):21;
+ const won=sport==='badminton'?(s.score[side]>=30||(s.score[side]>=target&&s.score[side]-s.score[1-side]>=2)):(s.score[side]>=target&&s.score[side]-s.score[1-side]>=2);
+ if(won){s.setHistory.push([...s.score]);s.sets[side]++;s.score=[0,0];if(s.sets[side]>=(sport==='volleyball'?3:2))s.complete=true}
+ renderSportResult();
+}
+function renderTeamScore(state,sport){
+ const unit=sport==='basketball'?'PTS':'GOALS';
+ const buttons=sport==='basketball'?[1,2,3].map(n=>'<button data-score-action="team" data-side="0" data-points="'+n+'">+'+n+' · '+safeResultName(state.players[0])+'</button>').join(''):[ '<button class="primary" data-score-action="team" data-side="0" data-points="1">+ Goal · '+safeResultName(state.players[0])+'</button>' ].join('');
+ const rightButtons=sport==='basketball'?[1,2,3].map(n=>'<button data-score-action="team" data-side="1" data-points="'+n+'">+'+n+' · '+safeResultName(state.players[1])+'</button>').join(''):'<button class="primary" data-score-action="team" data-side="1" data-points="1">+ Goal · '+safeResultName(state.players[1])+'</button>';
+ return scoreNames(state)+'<div class="result-scoreboard"><div class="result-score-row result-score-head"><span>TEAM</span><span>'+unit+'</span><span></span><span></span></div>'+
+ '<div class="result-score-row"><span>'+safeResultName(state.players[0])+'</span><strong>'+state.score[0]+'</strong><span></span><span></span></div>'+
+ '<div class="result-score-row"><span>'+safeResultName(state.players[1])+'</span><strong>'+state.score[1]+'</strong><span></span><span></span></div></div>'+
+ '<div class="result-point-actions">'+buttons+rightButtons+'</div>'+
+ '<div class="result-small">'+(sport==='basketball'?'Choose 1, 2 or 3 points for each score.':'Tap + Goal after each goal. Use Undo to correct a mistake.')+'</div>';
+}
+function latestMeasuredMark(){
+ for(let i=marks.length-1;i>=0;i--)if(marks[i].type==='distance'&&Number.isFinite(marks[i].value))return marks[i];
+ return null;
+}
+function attemptsFor(state){
+ return state.attempts.slice(-5).reverse().map((a,i)=>'<div class="result-attempt"><span>#'+(state.attempts.length-i)+' · '+esc(a.label)+'</span><strong>'+esc(a.display)+'</strong></div>').join('');
+}
+function recordAttempt(value,unit,label){
+ const s=getResultState();snapshotResult();s.attempts.push({value,unit,label,display:Number(value).toFixed(unit==='s'?2:3)+' '+unit,at:new Date().toISOString()});renderSportResult();
+}
+function setActiveTool(toolName){
+ const button=document.querySelector('[data-tool="'+toolName+'"]');if(button)button.click();
+}
+function renderDistanceResult(state,sport){
+ const mark=latestMeasuredMark(),last=mark?mark.value:null;
+ const heading=sport==='long-jump'?'Jump distance':'Throw distance';
+ const actionText=sport==='long-jump'?'Board line → nearest landing mark':'Release line → first landing mark';
+ return '<div class="result-summary"><div><span>LAST MEASURED</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
+ '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then select two points: '+actionText+'. Use a side-on camera with the measurement plane visible.</div>'+
+ '<div class="result-action-row"><button data-result-action="calibrate">① Calibrate scale</button><button class="primary" data-result-action="measure">② Measure distance</button></div>'+
+ '<label class="result-small">Reference distance (metres)<input class="result-input" id="resultKnownDistance" type="number" min="0.001" step="0.001" value="'+(Number.isFinite(+$('known').value)?$('known').value:'1')+'"></label>'+
+ '<div class="result-action-row"><button data-result-action="apply-reference">Use reference value</button><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Save attempt</button></div>'+
+ '<div class="result-small">'+(calibration?'Scale calibrated · '+(1/calibration).toFixed(1)+' video pixels per metre':'No scale calibration yet. Distance will be shown in pixels until you calibrate.')+'</div>'+
+ '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">No attempts recorded.</div>')+'</div>';
+}
+function renderTimeResult(state){
+ const elapsed=state.timerRunning?(performance.now()-state.timerStart)/1000:state.timerElapsed/1000;
+ return '<div class="result-timer" id="resultTimerDisplay">'+formatClock(elapsed)+'</div>'+
+ '<div class="result-action-row"><button class="primary" data-result-action="timer-toggle">'+(state.timerRunning?'Stop':'Start')+'</button><button data-result-action="timer-reset">Reset</button><button data-result-action="record-time" '+(!state.lastTime?'disabled':'')+'>Save time</button></div>'+
+ '<div class="result-small">Use this stopwatch for a manually triggered timing result. For official sprint timing, use a certified timing system or a calibrated frame-by-frame start/finish setup.</div>'+
+ '<div class="result-history">Last time: '+(state.lastTime?state.lastTime.toFixed(2)+' s':'—')+'</div>'+
+ '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">No times recorded.</div>')+'</div>';
+}
+function formatClock(seconds){
+ const mins=Math.floor(seconds/60),secs=(seconds%60).toFixed(2).padStart(5,'0');
+ return String(mins).padStart(2,'0')+':'+secs;
+}
+function renderSportResult(){
+ const sport=$('discipline').value||'general';activeResultSport=sport;
+ const s=getResultState();let title='Performance',type='RESULT',content='',note='Saved results are included in session export.';
+ if(sport==='tennis'){title='Tennis scoreboard';type='MATCH';content=renderTennis(s);note='Scoring follows standard advantage tennis with a tie-break at 6–6; match is best of 3 or 5 sets.'}
+ else if(sport==='badminton'||sport==='volleyball'){title=sport==='badminton'?'Badminton scoreboard':'Volleyball scoreboard';type='MATCH';content=renderRallyScore(s,sport);note=sport==='volleyball'?'Standard 5-set scoring: 25 points (deciding set 15), win by 2.':'Rally scoring: first to 21, win by 2, cap at 30; best of 3 games.'}
+ else if(sport==='handball'||sport==='football'||sport==='basketball'){title=sport==='basketball'?'Basketball scoreboard':'Match scoreboard';type='SCORE';content=renderTeamScore(s,sport);note='Tap the scoring team after each score. Score changes can be undone.'}
+ else if(['long-jump','javelin','shot-put','discus'].includes(sport)){title=sport==='long-jump'?'Long jump results':'Throwing results';type='DISTANCE';content=renderDistanceResult(s,sport);note='Distance is measured from calibrated video points; perspective and camera alignment affect accuracy.'}
+ else if(sport==='sprint'||sport==='distance'||sport==='hurdles'){title='Race timing';type='TIME';content=renderTimeResult(s);note='Stopwatch is manually triggered and is not certified race timing.'}
+ else if(sport==='high-jump'){title='High jump attempts';type='HEIGHT';content='<div class="result-field-grid"><label>Bar height (m)<input class="result-input" id="resultHeight" type="number" min="0.1" step="0.01" value="1.50"></label><label>Attempt<input class="result-input" id="resultAttemptLabel" value="Attempt"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-height-clear">Record cleared</button><button data-result-action="record-height-fail">Record miss</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No attempts recorded.</div>')+'</div>';note='Record each height and whether it was cleared or missed.'}
+ else if(sport==='gymnastics'){title='Routine score';type='SCORE';content='<label class="result-small">Judge score<input class="result-input" id="resultGymScore" type="number" min="0" max="20" step="0.001" value="0.000"></label><div class="result-action-row"><button class="primary" data-result-action="record-gym-score">Save score</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No scores recorded.</div>')+'</div>';note='Enter the score awarded by the relevant judging system; this app does not score a routine automatically.'}
+ else if(sport==='strength'){title='Strength log';type='SETS';content='<div class="result-field-grid"><label>Weight (kg)<input class="result-input" id="resultWeight" type="number" min="0" step="0.5" value="20"></label><label>Repetitions<input class="result-input" id="resultReps" type="number" min="1" step="1" value="8"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-strength">Record set</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No sets recorded.</div>')+'</div>';note='Log load and repetitions. The app does not measure external weight or force automatically.'}
+ else {title='Movement results';type='LOG';content='<div class="result-field-grid"><label>Result value<input class="result-input" id="resultGenericValue" type="number" step="0.01" value="0"></label><label>Unit<input class="result-input" id="resultGenericUnit" value="reps"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-generic">Record result</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No results recorded.</div>')+'</div>'}
+ $('sportResultTitle').textContent=title;$('sportResultType').textContent=type;$('sportResultContent').innerHTML=content;$('sportResultNote').textContent=note;
+}
+function handleResultAction(action,side,button){
+ const s=getResultState(),sport=activeResultSport;
+ if(action==='point'){tennisPoint(side);return}
+ if(action==='rally'){rallyPoint(side,sport);return}
+ if(action==='team'){snapshotResult();s.score[side]+=Number(button.dataset.points||1);renderSportResult();return}
+ if(action==='calibrate'){const val=+$('resultKnownDistance')?.value||+$('known').value||1;$('known').value=String(val);setActiveTool('calibrate');$('hint').textContent='Click two points on a reference distance of '+val+' m.';return}
+ if(action==='apply-reference'){const val=+$('resultKnownDistance').value;if(!(val>0)){alert('Enter a reference distance greater than zero.');return}$('known').value=String(val);return}
+ if(action==='measure'){setActiveTool('distance');$('hint').textContent='Click the start and end point of the distance in the video.';return}
+ if(action==='record-distance'){
+   const mark=latestMeasuredMark();if(!mark)return;recordAttempt(mark.value,'m','Attempt');return
+ }
+ if(action==='timer-toggle'){
+   snapshotResult();
+   if(s.timerRunning){s.timerElapsed=performance.now()-s.timerStart;s.timerRunning=false;s.lastTime=s.timerElapsed/1000}
+   else{s.timerStart=performance.now()-s.timerElapsed;s.timerRunning=true}
+   renderSportResult();return
+ }
+ if(action==='timer-reset'){snapshotResult();s.timerRunning=false;s.timerElapsed=0;s.lastTime=null;renderSportResult();return}
+ if(action==='record-time'){if(!s.lastTime)return;recordAttempt(s.lastTime,'s','Race time');return}
+ if(action==='record-height-clear'||action==='record-height-fail'){
+   const height=+$('resultHeight').value;if(!(height>0))return;recordAttempt(height,'m',action==='record-height-clear'?'Cleared':'Missed');return
+ }
+ if(action==='record-gym-score'){const score=+$('resultGymScore').value;if(!Number.isFinite(score)||score<0||score>20)return;recordAttempt(score,'pts','Routine score');return}
+ if(action==='record-strength'){
+   const weight=+$('resultWeight').value,reps=+$('resultReps').value;if(weight<0||reps<1)return;
+   recordAttempt(weight,'kg','Strength set · '+reps+' reps');const last=s.attempts[s.attempts.length-1];last.display=weight+' kg × '+reps+' reps';return
+ }
+ if(action==='record-generic'){const value=+$('resultGenericValue').value,unit=$('resultGenericUnit').value||'units';if(!Number.isFinite(value))return;recordAttempt(value,unit,'Result');return}
+}
+$('sportResultContent').addEventListener('click',e=>{const b=e.target.closest('[data-result-action]');if(b)handleResultAction(b.dataset.resultAction,Number(b.dataset.side||0),b)});
+$('sportResultContent').addEventListener('input',e=>{const n=e.target.closest('[data-player-name]');if(n){getResultState().players[Number(n.dataset.playerName)]=n.value}});
+$('sportResultContent').addEventListener('change',e=>{if(e.target.matches('[data-match-format]')){snapshotResult();getResultState().setsToWin=e.target.value==='5'?3:2;renderSportResult()}});
+$('resultUndo').onclick=resultUndo;
+$('resultReset').onclick=()=>{if(confirm('Reset the current sport result?')){const sport=activeResultSport;resultUndoStacks[sport]=[];resultStates[sport]=newResultState(sport);renderSportResult()}};
+$('discipline').addEventListener('change',renderSportResult);
+setInterval(()=>{const s=resultStates[activeResultSport];if(s&&s.timerRunning){const el=$('resultTimerDisplay');if(el)el.textContent=formatClock((performance.now()-s.timerStart)/1000)}},60);
+renderSportResult();
+
 $('overlay')?.addEventListener('change',draw);const overlayCheck=document.createElement('input');overlayCheck.type='checkbox';overlayCheck.id='overlay';overlayCheck.checked=true;overlayCheck.hidden=true;document.body.append(overlayCheck);window.addEventListener('resize',resize);history();show();resize();
 })();
 </script>
