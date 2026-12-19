@@ -978,6 +978,7 @@ async function analyse() {
           }
         }
       }
+      if(!result&&inferenceErrors>=Math.max(4,Math.ceil(totalFrames*.05)))throw new Error('Das Bewegungsmodell ist wiederholt bei der Bildauswertung abgestürzt. Bitte Browser neu laden oder ein kürzeres Video verwenden; die technischen Details zeigen, welches Modell betroffen war.');
       const lm=result&&result.landmarks&&result.landmarks[0];
       const world=result&&result.worldLandmarks&&result.worldLandmarks[0];
       if(lm&&lm.length>=33){
