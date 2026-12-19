@@ -196,7 +196,7 @@ $('open').onclick=$('choose').onclick=()=>$('file').click();$('choose2').onclick
 $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('drop')});$('stage').addEventListener('dragleave',()=>$('stage').classList.remove('drop'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('drop');addFile(e.dataTransfer.files[0])});
 v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Play';
 $('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',jump:'Click two points along the take-off line, then the nearest landing mark.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',jump:'Click two points along the take-off line, then the nearest landing mark.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
 canvas.addEventListener('pointerdown',e=>{
   if(!v.src)return;
   const p=xy(e);if(!p){$('hint').textContent='Click inside the visible video image, not the black margins.';return}
@@ -205,12 +205,12 @@ canvas.addEventListener('pointerdown',e=>{
   const needed=(tool==='angle'||tool==='jump')?3:2;
   pts.push(p);
   drawTemp();
-  if(pts.length>=needed){finishPoint(p,needed);pts=[];show()}
+  if(pts.length>=needed){finishPoint(p,needed);pts=[];show();renderSportResult()}
   else $('hint').textContent=tool==='angle'?'Select point 2 of 3, then point 3.':'Select point 2 of 2.';
 });
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=xy(e);if(p){pts.push(p);drawTemp()}});
 function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.lineWidth=2;const points=pts.map(screenPoint);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
-canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show()});
+canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show();renderSportResult()});
 function finishPoint(p,n){
   if(pts.length<n)return;
   const selected=pts.slice(0,n);
@@ -242,8 +242,8 @@ function finishPoint(p,n){
   marks.push({...makeMark(tool,selected,label),...extra});
 }function makeMark(type,points,label){return{type,points,label,time:v.currentTime,color:'#c8f169'}}
 canvas.addEventListener('pointercancel',()=>{dragging=false;pts=[];draw()});
-$('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show()}};
-$('undo').onclick=()=>{marks.pop();show()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show()}};
+$('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show();renderSportResult()}};
+$('undo').onclick=()=>{marks.pop();show();renderSportResult()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show();renderSportResult()}};
 $('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,sportResult:JSON.parse(JSON.stringify(getResultState())),aiAnalysis:window.athreonLatestAIReport||null};}
 function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Could not save in this browser. Export the report instead.')}}
 function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'No saved sessions yet.'}
@@ -257,7 +257,7 @@ let activeResultSport='general';
 function newResultState(sport){
   const teamSports=['football','handball','basketball','volleyball','badminton'];
   const players=teamSports.includes(sport)?['Team A','Team B']:['Player 1','Player 2'];
-  return {sport,players,points:[0,0],games:[0,0],sets:[0,0],score:[0,0],tb:[0,0],tiebreak:false,setHistory:[],attempts:[],complete:false,setsToWin:2,timerRunning:false,timerStart:0,timerElapsed:0,lastTime:null};
+  return {sport,players,points:[0,0],games:[0,0],sets:[0,0],score:[0,0],tb:[0,0],tiebreak:false,setHistory:[],attempts:[],complete:false,setsToWin:2,timerRunning:false,timerStart:0,timerElapsed:0,lastTime:null,videoStart:null,videoFinish:null};
 }
 function getResultState(){if(!resultStates[activeResultSport])resultStates[activeResultSport]=newResultState(activeResultSport);return resultStates[activeResultSport]}
 function snapshotResult(){const state=getResultState();const stack=resultUndoStacks[activeResultSport]||(resultUndoStacks[activeResultSport]=[]);stack.push(JSON.stringify(state));if(stack.length>60)stack.shift()}
@@ -360,7 +360,7 @@ function renderDistanceResult(state,sport){
  const heading=sport==='long-jump'?'Jump distance':'Throw distance';
  const actionText=sport==='long-jump'?'Click two points along the take-off line, then click the nearest break in the landing area; the app calculates the perpendicular distance.':'Click the event reference point and the nearest landing mark according to the event measurement procedure.'
  return '<div class="result-summary"><div><span>LAST MEASURED</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
- '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then select two points: '+actionText+'. Use a fixed side-on camera; calibrate in the same ground plane and keep perspective distortion as small as possible.</div>'+
+ '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then mark: '+actionText+' Use a fixed side-on camera; calibrate in the same ground plane and keep perspective distortion as small as possible.</div>'+
  '<div class="result-action-row"><button data-result-action="calibrate">① Calibrate scale</button><button class="primary" data-result-action="measure">② '+(sport==='long-jump'?'Measure jump':'Measure distance')+'</button></div>'+
  '<label class="result-small">Reference distance (metres)<input class="result-input" id="resultKnownDistance" type="number" min="0.001" step="0.001" value="'+(Number.isFinite(+$('known').value)?$('known').value:'1')+'"></label>'+
  '<div class="result-action-row"><button data-result-action="apply-reference">Use reference value</button><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Save attempt</button></div>'+
@@ -370,8 +370,10 @@ function renderDistanceResult(state,sport){
 function renderTimeResult(state){
  const elapsed=state.timerRunning?(performance.now()-state.timerStart)/1000:state.timerElapsed/1000;
  return '<div class="result-timer" id="resultTimerDisplay">'+formatClock(elapsed)+'</div>'+
+ '<div class="result-action-row"><button data-result-action="video-start">Mark video start</button><button data-result-action="video-finish">Mark video finish</button></div>'+
+ '<div class="result-history">Video interval: '+(state.videoStart==null?'start not marked':state.videoStart.toFixed(3)+' s')+(state.videoFinish==null?'':' → '+state.videoFinish.toFixed(3)+' s')+'</div>'+
  '<div class="result-action-row"><button class="primary" data-result-action="timer-toggle">'+(state.timerRunning?'Stop':'Start')+'</button><button data-result-action="timer-reset">Reset</button><button data-result-action="record-time" '+(!state.lastTime?'disabled':'')+'>Save time</button></div>'+
- '<div class="result-small">Use this stopwatch for a manually triggered timing result. For official sprint timing, use a certified timing system or a calibrated frame-by-frame start/finish setup.</div>'+
+ '<div class="result-small">Mark start and finish while scrubbing the video to calculate the interval from the clip timestamps. The separate stopwatch is manually triggered; neither replaces certified competition timing.</div>'+
  '<div class="result-history">Last time: '+(state.lastTime?state.lastTime.toFixed(2)+' s':'—')+'</div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">No times recorded.</div>')+'</div>';
 }
@@ -404,6 +406,8 @@ function handleResultAction(action,side,button){
  if(action==='record-distance'){
    const mark=latestMeasuredMark();if(!mark)return;recordAttempt(mark.value,'m','Attempt');return
  }
+ if(action==='video-start'){if(!v.src||!Number.isFinite(v.currentTime)){alert('Load a race video first.');return}snapshotResult();s.videoStart=v.currentTime;s.videoFinish=null;renderSportResult();return}
+ if(action==='video-finish'){if(s.videoStart==null||!v.src){alert('Mark the video start first.');return}const finish=v.currentTime;if(finish<=s.videoStart){alert('The finish frame must be after the start frame.');return}snapshotResult();s.videoFinish=finish;s.lastTime=finish-s.videoStart;s.timerElapsed=s.lastTime*1000;renderSportResult();return}
  if(action==='timer-toggle'){
    snapshotResult();
    if(s.timerRunning){s.timerElapsed=performance.now()-s.timerStart;s.timerRunning=false;s.lastTime=s.timerElapsed/1000}
