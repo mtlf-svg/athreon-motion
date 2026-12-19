@@ -574,16 +574,20 @@ function status(message, state) {
   el.dataset.state = state || 'normal';
 }
 function waitForMedia(el, eventName, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      el.removeEventListener(eventName, done);
-      reject(new Error('Video konnte nicht geladen werden. Bitte ein anderes Format versuchen.'));
-    }, timeoutMs || 12000);
-    function done() { clearTimeout(timer); resolve(); }
-    el.addEventListener(eventName, done, { once: true });
+  const readyState=eventName==='loadedmetadata'?1:2;
+  if(el.readyState>=readyState)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    const cleanup=()=>{clearTimeout(timer);el.removeEventListener(eventName,done);el.removeEventListener('error',failed)};
+    const done=()=>{if(settled)return;settled=true;cleanup();resolve()};
+    const failed=()=>{if(settled)return;settled=true;cleanup();reject(new Error('Video-Decodierung fehlgeschlagen'+(el.error&&el.error.message?': '+el.error.message:'')))};
+    const timer=setTimeout(()=>{if(el.readyState>=readyState)done();else failed()},timeoutMs||15000);
+    el.addEventListener(eventName,done,{once:true});
+    el.addEventListener('error',failed,{once:true});
+    if(el.readyState>=readyState)done();
   });
 }
-async function loadPoseModel() {
+async function loadPoseModel(safeMode=false) {
   if (!landmarkerPromise) {
     landmarkerPromise = (async () => {
       const api = await import(LIB_URL);
@@ -593,14 +597,18 @@ async function loadPoseModel() {
         'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm'
       );
       const common = {runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
-      const attempts = [
-        {url:MODEL_URL_HEAVY,delegate:'GPU',label:'Heavy · GPU'},
-        {url:MODEL_URL_HEAVY,delegate:'CPU',label:'Heavy · CPU'},
-        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full · GPU fallback'},
-        {url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU fallback'},
-        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU fallback'},
-        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite · GPU fallback'}
-      ];
+      const attempts = safeMode
+        ? [
+            {url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU safety fallback'},
+            {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU safety fallback'}
+          ]
+        : [
+            {url:MODEL_URL_FULL,delegate:'GPU',label:'Full · GPU'},
+            {url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU'},
+            {url:MODEL_URL_HEAVY,delegate:'GPU',label:'Heavy · GPU fallback'},
+            {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU fallback'},
+            {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite · GPU fallback'}
+          ];
       let lastError=null;
       for(const attempt of attempts) {
         try {
@@ -879,23 +887,28 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
     metrics:summary,feedback:findings.concat(profile.phases,base.cues),render
   };
 }
-async function seekTo(el, time) {
-  if (Math.abs(el.currentTime-time)<0.015 && el.readyState>=2) return;
+async function seekTo(el,time) {
+  if(Math.abs(el.currentTime-time)<0.02&&el.readyState>=2)return;
   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{el.removeEventListener('seeked',done);reject(new Error('Videobild konnte nicht geladen werden.'))},8000);
-    function done(){clearTimeout(timer);resolve()}
+    let settled=false;
+    const cleanup=()=>{clearTimeout(timer);el.removeEventListener('seeked',done);el.removeEventListener('error',failed)};
+    const done=()=>{if(settled)return;settled=true;cleanup();resolve()};
+    const failed=()=>{if(settled)return;settled=true;cleanup();reject(new Error('Videobild konnte bei '+time.toFixed(2)+' s nicht decodiert werden.'))};
+    const timer=setTimeout(()=>{if(el.readyState>=2&&Math.abs(el.currentTime-time)<0.08)done();else failed()},5000);
     el.addEventListener('seeked',done,{once:true});
-    el.currentTime=time;
+    el.addEventListener('error',failed,{once:true});
+    try{el.currentTime=time;if(!el.seeking&&el.readyState>=2&&Math.abs(el.currentTime-time)<0.02)done()}catch(error){failed()}
   });
 }
 async function analyse() {
-  if (busy) return;
-  if (!video.src || !video.videoWidth || !Number.isFinite(video.duration) || video.duration<=0) {
+  if(busy)return;
+  if(!video.src||!video.videoWidth||!Number.isFinite(video.duration)||video.duration<=0){
     status('Bitte zuerst ein Video auswählen.','error');
     return;
   }
   busy=true;
   const button=$ai('aiAnalyze');
+  let probe=null,analysisPhase='Vorbereitung',skippedFrames=0,inferenceErrors=0,fallbackUsed=false;
   button.disabled=true;
   button.textContent='Analyse läuft …';
   $ai('aiProgressWrap').classList.remove('hidden');
@@ -903,69 +916,115 @@ async function analyse() {
   $ai('aiProgressText').textContent='0%';
   $ai('aiResults').innerHTML='<div class="ai-empty">Video und Bewegungsmodell werden vorbereitet …</div>';
   try {
-    const landmarker=await loadPoseModel();
+    analysisPhase='Bewegungsmodell laden';
+    let landmarker=await loadPoseModel();
+    analysisPhase='Video vorbereiten';
     const source=video.currentSrc||video.src;
-    const probe=document.createElement('video');
-    probe.muted=true;probe.playsInline=true;probe.preload='auto';probe.src=source;
-    if(probe.readyState<1) await waitForMedia(probe,'loadedmetadata',15000);
-    if(probe.readyState<2) await waitForMedia(probe,'loadeddata',15000);
+    probe=document.createElement('video');
+    probe.muted=true;probe.playsInline=true;probe.preload='auto';
+    probe.src=source;
+    if(probe.readyState<1)await waitForMedia(probe,'loadedmetadata',20000);
+    if(probe.readyState<2)await waitForMedia(probe,'loadeddata',20000);
     const duration=probe.duration;
+    if(!Number.isFinite(duration)||duration<=0||!probe.videoWidth||!probe.videoHeight)throw new Error('Das Video besitzt keine gültigen Bild- oder Zeitinformationen.');
     const sportKey=$ai('discipline').value;
     const fastSports=new Set(['sprint','long-jump','high-jump','hurdles','javelin','shot-put','discus','handball','football','basketball','volleyball','tennis','badminton','gymnastics']);
-    const targetFps=fastSports.has(sportKey)?20:10;
-    const intervals=Math.max(1,Math.min(720,Math.ceil(duration*targetFps)));
+    // Keep the frame budget bounded on slower devices; fast disciplines still receive denser sampling.
+    const targetFps=fastSports.has(sportKey)?12:7;
+    const intervals=Math.max(1,Math.min(360,Math.ceil(duration*targetFps)));
     const totalFrames=intervals+1;
     const samples=[],metricsByFrame=[];
     poseFrames=[];
     const scale=Math.min(1,1280/Math.max(probe.videoWidth,probe.videoHeight));
     analysisCanvas.width=Math.max(1,Math.round(probe.videoWidth*scale));
     analysisCanvas.height=Math.max(1,Math.round(probe.videoHeight*scale));
-    status('Analysiere '+totalFrames+' Bilder mit '+targetFps+' Bildern/s Zielrate …','normal');
-    let index=0,lastTimestamp=-1;
-    for(let frameIndex=0;frameIndex<=intervals;frameIndex++) {
+    if(!analysisContext||!analysisCanvas.width||!analysisCanvas.height)throw new Error('Die Analysefläche konnte nicht initialisiert werden.');
+    status('Analysiere bis zu '+totalFrames+' Videobilder …','normal');
+    analysisPhase='Videobilder lesen und Körperpunkte erkennen';
+    let index=0,lastTimestamp=-1,seekErrors=0;
+    for(let frameIndex=0;frameIndex<=intervals;frameIndex++){
       const current=duration*frameIndex/intervals;
-      await seekTo(probe,current);
+      try{
+        await seekTo(probe,current);
+      }catch(seekError){
+        skippedFrames++;seekErrors++;poseFrames.push({time:current,landmarks:null});
+        index++;
+        const pct=Math.min(100,Math.round(index/totalFrames*100));
+        $ai('aiProgress').value=pct;$ai('aiProgressText').textContent=pct+'%';
+        if(seekErrors>Math.max(8,Math.ceil(totalFrames*.12)))throw new Error('Zu viele Videobilder konnten nicht gelesen werden. Prüfe, ob die Datei vollständig decodierbar ist. Letzter Fehler: '+seekError.message);
+        if(index%6===0)await new Promise(resolve=>requestAnimationFrame(resolve));
+        continue;
+      }
       const timestamp=Math.max(lastTimestamp+1,Math.round(current*1000));
       lastTimestamp=timestamp;
-      analysisContext.drawImage(probe,0,0,analysisCanvas.width,analysisCanvas.height);
-      const result=landmarker.detectForVideo(analysisCanvas,timestamp);
-      const lm=result.landmarks&&result.landmarks[0];
-      const world=result.worldLandmarks&&result.worldLandmarks[0];
-      if(lm&&lm.length>=33) {
+      let result=null;
+      try{
+        analysisContext.drawImage(probe,0,0,analysisCanvas.width,analysisCanvas.height);
+        result=landmarker.detectForVideo(analysisCanvas,timestamp);
+      }catch(frameError){
+        inferenceErrors++;
+        console.warn('ATHREON inference frame failed:',current,frameError);
+        if(!fallbackUsed){
+          fallbackUsed=true;
+          status('Das erste Modell stockt. Wechsle automatisch auf den stabilen CPU-Modus …','normal');
+          try{
+            try{landmarker.close()}catch(closeError){}
+            landmarkerPromise=null;
+            landmarker=await loadPoseModel(true);
+            result=landmarker.detectForVideo(analysisCanvas,timestamp);
+          }catch(fallbackError){
+            console.error('ATHREON safe model fallback failed:',fallbackError);
+            inferenceErrors++;
+          }
+        }
+      }
+      const lm=result&&result.landmarks&&result.landmarks[0];
+      const world=result&&result.worldLandmarks&&result.worldLandmarks[0];
+      if(lm&&lm.length>=33){
         const points=lm.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility}));
         const worldPoints=world&&world.length>=33?world.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility})):null;
         const metrics=calculateMetrics(points,worldPoints,probe.videoWidth/probe.videoHeight);
         samples.push({time:current,landmarks:points,worldLandmarks:worldPoints});
         metricsByFrame.push(metrics);
         poseFrames.push({time:current,landmarks:points});
-      } else {
+      }else{
         poseFrames.push({time:current,landmarks:null});
+        if(!result)skippedFrames++;
       }
       index++;
       const pct=Math.min(100,Math.round(index/totalFrames*100));
       $ai('aiProgress').value=pct;
       $ai('aiProgressText').textContent=pct+'%';
-      if(index%6===0) await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(index%5===0)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
-    const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index,duration);
+    analysisPhase='Auswertung berechnen';
+    if(!samples.length)throw new Error('In keinem Videobild wurde der Sportler ausreichend erkannt. Bitte den ganzen Körper mit etwas Abstand und guter Beleuchtung filmen.');
+    const report=buildReport(samples,metricsByFrame,sportKey,totalFrames,duration);
+    report.processing={requestedFrames:totalFrames,detectedFrames:samples.length,skippedFrames,inferenceErrors,model:activeModelLabel};
+    if(skippedFrames||inferenceErrors){
+      const warning='Die Analyse konnte '+skippedFrames+' von '+totalFrames+' Bildern nicht vollständig auswerten. '+(fallbackUsed?'Es wurde auf ein stabileres Modell gewechselt. ':'')+'Die Messqualität kann dadurch sinken.';
+      report.render='<div class="ai-summary"><strong>Hinweis zur Analyse</strong><small>'+escapeHTML(warning)+'</small></div>'+report.render;
+      report.feedback.unshift(warning);
+    }
     lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};
     window.athreonLatestAIReport=report;
     $ai('aiResults').innerHTML=report.render;
     status('Analyse abgeschlossen · '+report.detectedFrames+' Bilder erkannt.','success');
     drawPoseAt(video.currentTime);
-    if (probe.src) probe.removeAttribute('src');
-    probe.load();
-  } catch(error) {
-    console.error('ATHREON Motion analysis error:',error);
-    const raw=String(error&&error.message||'');
+  }catch(error){
+    console.error('ATHREON Motion analysis error ['+analysisPhase+']:',error);
+    const raw=String(error&&error.message||error||'Unbekannter Fehler');
     const friendly=/network|fetch|wasm|model|download|fileset/i.test(raw)
-      ? 'Das Bewegungsmodell konnte nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen.'
+      ? 'Das Bewegungsmodell konnte nicht geladen werden. Prüfe die Internetverbindung und starte die Analyse erneut.'
       : /video|media|seek|decode/i.test(raw)
-        ? 'Das Video konnte nicht vollständig gelesen werden. Bitte ein MP4- oder WebM-Video verwenden.'
-        : 'Die Analyse konnte gerade nicht abgeschlossen werden. Bitte Video erneut laden und noch einmal starten.';
+        ? 'Das Video konnte nicht zuverlässig gelesen werden. Verwende möglichst MP4 mit H.264 oder WebM und lade es erneut.'
+        : /körper|sportler|erkannt/i.test(raw)
+          ? raw
+          : 'Die Analyse wurde in der Phase „'+analysisPhase+'“ abgebrochen. Die technische Ursache steht unten.';
     status(friendly,'error');
-    $ai('aiResults').innerHTML='<div class="ai-empty">'+friendly+'</div>';
-  } finally {
+    $ai('aiResults').innerHTML='<div class="ai-empty">'+escapeHTML(friendly)+'</div><details class="ai-feedback"><summary>Technische Fehlerdetails</summary><p><code>'+escapeHTML(analysisPhase+' — '+raw.slice(0,500))+'</code></p></details>';
+  }finally{
+    if(probe){try{probe.pause();probe.removeAttribute('src');probe.load()}catch(cleanupError){}}
     busy=false;
     button.disabled=false;
     button.textContent='✦ Bewegung analysieren';
