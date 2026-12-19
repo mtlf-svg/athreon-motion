@@ -225,14 +225,14 @@ function videoRect(){const r=$('stage').getBoundingClientRect(),iw=v.videoWidth|
 function xy(e){const r=canvas.getBoundingClientRect(),box=videoRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<box.left||y<box.top||x>box.left+box.width||y>box.top+box.height)return null;return{x:(x-box.left)/box.width*(v.videoWidth||1),y:(y-box.top)/box.height*(v.videoHeight||1)}}
 function screenPoint(p){const box=videoRect();return{x:box.left+p.x/(v.videoWidth||1)*box.width,y:box.top+p.y/(v.videoHeight||1)*box.height}}
 function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){const points=m.points.map(screenPoint);ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else{ctx.moveTo(points[0].x,points[0].y);points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,points[points.length-1].x+7,points[points.length-1].y-7)}}}
-function show(){ $('status').textContent=v.src?'LOCAL SESSION':'NO SOURCE';$('stage').classList.toggle('loaded',!!v.src);$('resolution').textContent=v.videoWidth? v.videoWidth+' × '+v.videoHeight:'—';$('duration').textContent=fmt(v.duration);$('seek').value=v.duration?v.currentTime/v.duration*1000:0;$('time').textContent=fmt(v.currentTime);$('markCount').textContent=marks.length;$('count').textContent=marks.length+' ITEMS';$('calStatus').textContent=calibration?'Ready':'Not set';draw();renderRows()}
-function renderRows(){$('rows').innerHTML=marks.length?marks.map((m,i)=>'<tr><td>'+m.type.toUpperCase()+'</td><td>'+m.label+'</td><td>'+fmt(m.time)+'</td><td><button data-remove="'+i+'">×</button></td></tr>').join():'<tr><td colspan="4" class="muted">Noch keine Messungen.</td></tr>'}
+function show(){ $('status').textContent=v.src?'VIDEO GELADEN':'NOCH KEIN VIDEO';$('stage').classList.toggle('loaded',!!v.src);$('resolution').textContent=v.videoWidth? v.videoWidth+' × '+v.videoHeight:'—';$('duration').textContent=fmt(v.duration);$('seek').value=v.duration?v.currentTime/v.duration*1000:0;$('time').textContent=fmt(v.currentTime);$('markCount').textContent=marks.length;$('count').textContent=marks.length+' MESSUNGEN';$('calStatus').textContent=calibration?'Eingestellt':'Nicht eingestellt';draw();renderRows()}
+function renderRows(){$('rows').innerHTML=marks.length?marks.map((m,i)=>'<tr><td>'+({distance:'STRECKE',jump:'WEITSPRUNG',angle:'WINKEL',calibrate:'KALIBRIERUNG',free:'ZEICHNUNG'}[m.type]||m.type.toUpperCase())+'</td><td>'+m.label+'</td><td>'+fmt(m.time)+'</td><td><button data-remove="'+i+'">×</button></td></tr>').join():'<tr><td colspan="4" class="muted">Noch keine Messungen.</td></tr>'}
 function addFile(file,second=false){if(!file)return;if(!file.type.startsWith('video/')){alert('Bitte eine Videodatei auswählen.');return}if(second){if(url2)URL.revokeObjectURL(url2);url2=URL.createObjectURL(file);v2.src=url2;$('second').classList.remove('hidden');$('viewer').classList.add('compare');v2.load()}else{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);v.src=url;v.load();$('fileName')?.remove();$('stage').classList.add('loaded')} }
 $('open').onclick=$('choose').onclick=()=>$('file').click();$('choose2').onclick=$('compare').onclick=()=>$('file2').click();$('file').onchange=e=>addFile(e.target.files[0]);$('file2').onchange=e=>addFile(e.target.files[0],true);
 $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('drop')});$('stage').addEventListener('dragleave',()=>$('stage').classList.remove('drop'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('drop');addFile(e.dataTransfer.files[0])});
 v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Abspielen';
 $('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Select mode.',distance:'Click two points to measure a distance.',jump:'Click two points along the take-off line, then the nearest landing mark.',angle:'Click three points: vertex is the second point.',calibrate:'Click two points representing the known distance.',free:'Click and drag to draw.'})[tool]});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Auswahl',distance:'Tippe zwei Punkte im Video an.',jump:'Tippe die Absprunglinie an zwei Stellen und danach den Abdruck an.',angle:'Tippe drei Punkte an. Der zweite Punkt ist die Ecke.',calibrate:'Tippe eine bekannte Strecke an zwei Stellen an.',free:'Zum Zeichnen tippen und ziehen.'})[tool]});
 canvas.addEventListener('pointerdown',e=>{
   if(!v.src)return;
   const p=xy(e);if(!p){$('hint').textContent='Click inside the visible video image, not the black margins.';return}
@@ -356,7 +356,7 @@ function renderRallyScore(state,sport){
  '<div class="result-scoreboard"><div class="result-score-row result-score-head"><span>SEITE</span><span>SÄTZE</span><span>PUNKTE</span><span>—</span></div>'+
  '<div class="result-score-row"><span>'+safeResultName(state.players[0])+'</span><strong>'+state.sets[0]+'</strong><strong>'+state.score[0]+'</strong><span>—</span></div>'+
  '<div class="result-score-row"><span>'+safeResultName(state.players[1])+'</span><strong>'+state.sets[1]+'</strong><strong>'+state.score[1]+'</strong><span>—</span></div></div>'+
- '<div class="result-status">'+(state.complete?'MATCH FINISHED':(sport==='volleyball'?'Satz bis '+target+' Punkte Abstand':'Spiel bis 21 · 2 Punkte Abstand, höchstens 30'))+'</div>'+
+ '<div class="result-status">'+(state.complete?'SPIEL BEENDET':(sport==='volleyball'?'Satz bis '+target+' Punkte Abstand':'Spiel bis 21 · 2 Punkte Abstand, höchstens 30'))+'</div>'+
  '<div class="result-history">Bisherige Sätze: '+(state.setHistory.length?state.setHistory.map(x=>x[0]+'–'+x[1]).join(' · '):'—')+'</div>'+
  '<div class="result-point-actions"><button class="primary" data-score-action="rally" data-side="0" '+(state.complete?'disabled':'')+'>Punkt für '+safeResultName(state.players[0])+'</button><button class="primary" data-score-action="rally" data-side="1" '+(state.complete?'disabled':'')+'>Punkt für '+safeResultName(state.players[1])+'</button></div>'+
  '<div class="result-small">Nach jedem Ballwechsel auf die Seite tippen, die den Punkt erhält.</div>';
@@ -389,7 +389,8 @@ function recordAttempt(value,unit,label){
  const s=getResultState();snapshotResult();s.attempts.push({value,unit,label,display:Number(value).toFixed(unit==='s'?2:3)+' '+unit,at:new Date().toISOString()});renderSportResult();
 }
 function setActiveTool(toolName){
- const button=document.querySelector('[data-tool="'+toolName+'"]');if(button)button.click();
+ const button=document.querySelector('[data-tool="'+toolName+'"]');
+ if(button){const details=button.closest('details');if(details)details.open=true;button.click();button.scrollIntoView({behavior:'smooth',block:'nearest'});}
 }
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
@@ -408,8 +409,8 @@ function renderTimeResult(state){
  return '<div class="result-timer" id="resultTimerDisplay">'+formatClock(elapsed)+'</div>'+
  '<div class="result-action-row"><button data-result-action="video-start">Start im Video markieren</button><button data-result-action="video-finish">Ziel im Video markieren</button></div>'+
  '<div class="result-history">Zeit im Video: '+(state.videoStart==null?'Start nicht markiert':state.videoStart.toFixed(3)+' s')+(state.videoFinish==null?'':' → '+state.videoFinish.toFixed(3)+' s')+'</div>'+
- '<div class="result-action-row"><button class="primary" data-result-action="timer-toggle">'+(state.timerRunning?'Stop':'Start')+'</button><button data-result-action="timer-reset">Reset</button><button data-result-action="record-time" '+(!state.lastTime?'disabled':'')+'>Zeit speichern</button></div>'+
- '<div class="result-small">Mark start and finish while scrubbing the video to calculate the interval from the clip timestamps. The separate stopwatch is manually triggered; neither replaces certified competition timing.</div>'+
+ '<div class="result-action-row"><button class="primary" data-result-action="timer-toggle">'+(state.timerRunning?'Stopp':'Start')+'</button><button data-result-action="timer-reset">Zurücksetzen</button><button data-result-action="record-time" '+(!state.lastTime?'disabled':'')+'>Zeit speichern</button></div>'+
+ '<div class="result-small">Markiere Start und Ziel direkt im Video. Die Zeit ergibt sich aus dem Abstand der beiden Videopunkte.</div>'+
  '<div class="result-history">Letzte Zeit: '+(state.lastTime?state.lastTime.toFixed(2)+' s':'—')+'</div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">Noch keine Zeiten gespeichert.</div>')+'</div>';
 }
@@ -419,17 +420,21 @@ function formatClock(seconds){
 }
 function renderSportResult(){
  const sport=$('discipline').value||'general';activeResultSport=sport;
- const s=getResultState();let title='Performance',type='RESULT',content='',note='Ergebnisse werden mit der Sitzung gespeichert.';
- if(sport==='tennis'){title='Tennis scoreboard';type='MATCH';content=renderTennis(s);note='Scoring follows standard advantage tennis with a tie-break at 6–6; match is best of 3 or 5 sets.'}
- else if(sport==='badminton'||sport==='volleyball'){title=sport==='badminton'?'Badminton scoreboard':'Volleyball scoreboard';type='MATCH';content=renderRallyScore(s,sport);note=sport==='volleyball'?'Standard 5-set scoring: 25 points (deciding set 15), win by 2.':'Rally scoring: first to 21, win by 2, cap at 30; best of 3 games.'}
- else if(sport==='handball'||sport==='football'||sport==='basketball'){title=sport==='basketball'?'Basketball scoreboard':'Match scoreboard';type='SCORE';content=renderTeamScore(s,sport);note='Nach jedem Treffer die passende Mannschaft antippen. Fehler kannst du rückgängig machen.'}
- else if(['long-jump','javelin','shot-put','discus'].includes(sport)){title=sport==='long-jump'?'Long jump results':'Throwing results';type='DISTANCE';content=renderDistanceResult(s,sport);note='Die Weite wird aus markierten Videopunkten berechnet. Eine ruhige Kamera und korrekte Kalibrierung sind wichtig.'}
- else if(sport==='sprint'||sport==='distance'||sport==='hurdles'){title='Race timing';type='TIME';content=renderTimeResult(s);note='Keine offizielle Wettkampfzeitnahme.'}
- else if(sport==='high-jump'){title='High jump attempts';type='HEIGHT';content='<div class="result-field-grid"><label>Lattenhöhe (m)<input class="result-input" id="resultHeight" type="number" min="0.1" step="0.01" value="1.50"></label><label>Attempt<input class="result-input" id="resultAttemptLabel" value="Attempt"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-height-clear">Gültig</button><button data-result-action="record-height-fail">Fehlversuch</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';note='Lattenhöhe eintragen und Versuch speichern.'}
- else if(sport==='gymnastics'){title='Routine score';type='SCORE';content='<label class="result-small">Wertungsnote<input class="result-input" id="resultGymScore" type="number" min="0" max="20" step="0.001" value="0.000"></label><div class="result-action-row"><button class="primary" data-result-action="record-gym-score">Note speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No scores recorded.</div>')+'</div>';note='Trage die vergebene Wertungsnote ein. ATHREON bewertet die Übung nicht automatisch.'}
- else if(sport==='strength'){title='Strength log';type='SETS';content='<div class="result-field-grid"><label>Gewicht (kg)<input class="result-input" id="resultWeight" type="number" min="0" step="0.5" value="20"></label><label>Wiederholungen<input class="result-input" id="resultReps" type="number" min="1" step="1" value="8"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-strength">Satz speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No sets recorded.</div>')+'</div>';note='Gewicht und Wiederholungen eintragen. Das Gewicht wird nicht automatisch erkannt.'}
- else {title='Movement results';type='LOG';content='<div class="result-field-grid"><label>Ergebnis<input class="result-input" id="resultGenericValue" type="number" step="0.01" value="0"></label><label>Unit<input class="result-input" id="resultGenericUnit" value="reps"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-generic">Ergebnis speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">No results recorded.</div>')+'</div>'}
- $('sportResultTitle').textContent=title;$('sportResultType').textContent=type;$('sportResultContent').innerHTML=content;$('sportResultNote').textContent=note;
+ const s=getResultState();
+ let title='Dein Ergebnis',type='ERGEBNIS',content='',note='Ergebnisse werden mit der Sitzung gespeichert.';
+ if(sport==='tennis'){title='Tennis-Spielstand';type='SPIEL';content=renderTennis(s);note='Nach jedem Punkt auf den Namen des Gewinners tippen. Der Spielstand wird automatisch gezählt.'}
+ else if(sport==='badminton'||sport==='volleyball'){title=sport==='badminton'?'Badminton-Spielstand':'Volleyball-Spielstand';type='SPIEL';content=renderRallyScore(s,sport);note=sport==='volleyball'?'Satz bis 25 Punkte, Entscheidungssatz bis 15. Immer 2 Punkte Abstand.':'Best-of-3: bis 21 Punkte, mindestens 2 Punkte Abstand.'}
+ else if(sport==='handball'||sport==='football'||sport==='basketball'){title=sport==='basketball'?'Basketball-Spielstand':sport==='handball'?'Handball-Spielstand':'Fußball-Spielstand';type='PUNKTE';content=renderTeamScore(s,sport);note='Nach jedem Treffer die passende Mannschaft antippen. Fehler kannst du rückgängig machen.'}
+ else if(['long-jump','javelin','shot-put','discus'].includes(sport)){title=sport==='long-jump'?'Weitsprung-Weite':sport==='javelin'?'Speerwurf-Weite':sport==='shot-put'?'Kugelstoß-Weite':'Diskus-Weite';type='WEITE';content=renderDistanceResult(s,sport);note='Erst einstellen, dann im Video die Messpunkte markieren.'}
+ else if(sport==='sprint'||sport==='distance'||sport==='hurdles'){title='Laufzeit';type='ZEIT';content=renderTimeResult(s);note='Start und Ziel können direkt im Video markiert werden.'}
+ else if(sport==='high-jump'){title='Hochsprung-Versuche';type='HÖHE';content='<div class="result-field-grid"><label>Lattenhöhe (m)<input class="result-input" id="resultHeight" type="number" min="0.1" step="0.01" value="1.50"></label><label>Versuch<input class="result-input" id="resultAttemptLabel" value="Versuch"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-height-clear">Gültig</button><button data-result-action="record-height-fail">Fehlversuch</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';note='Lattenhöhe eintragen und Versuch speichern.'}
+ else if(sport==='gymnastics'){title='Übungsnote';type='NOTE';content='<label class="result-small">Wertungsnote<input class="result-input" id="resultGymScore" type="number" min="0" max="20" step="0.001" value="0.000"></label><div class="result-action-row"><button class="primary" data-result-action="record-gym-score">Note speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">Noch keine Noten gespeichert.</div>')+'</div>';note='Trage die vergebene Wertungsnote ein.'}
+ else if(sport==='strength'){title='Krafttraining';type='SÄTZE';content='<div class="result-field-grid"><label>Gewicht (kg)<input class="result-input" id="resultWeight" type="number" min="0" step="0.5" value="20"></label><label>Wiederholungen<input class="result-input" id="resultReps" type="number" min="1" step="1" value="8"></label></div><div class="result-action-row"><button class="primary" data-result-action="record-strength">Satz speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">Noch keine Sätze gespeichert.</div>')+'</div>';note='Gewicht und Wiederholungen eintragen.'}
+ else {title='Ergebnisse';type='LISTE';content='<div class="result-field-grid"><label>Ergebnis<input class="result-input" id="resultGenericValue" type="number" step="0.01" value="0"></label><label>Einheit<input class="result-input" id="resultGenericUnit" value="Wdh."></label></div><div class="result-action-row"><button class="primary" data-result-action="record-generic">Ergebnis speichern</button></div><div class="result-attempts">'+(attemptsFor(s)||'<div class="result-small">Noch keine Ergebnisse gespeichert.</div>')+'</div>'}
+ $('sportResultTitle').textContent=title;
+ $('sportResultType').textContent=type;
+ $('sportResultContent').innerHTML=content;
+ $('sportResultNote').textContent=note;
 }
 function handleResultAction(action,side,button){
  const s=getResultState(),sport=activeResultSport;
@@ -438,7 +443,7 @@ function handleResultAction(action,side,button){
  if(action==='team'){snapshotResult();s.score[side]+=Number(button.dataset.points||1);renderSportResult();return}
  if(action==='calibrate'){const val=+$('resultKnownDistance')?.value||+$('known').value||1;$('known').value=String(val);setActiveTool('calibrate');$('hint').textContent='Click two points on a reference distance of '+val+' m.';return}
  if(action==='apply-reference'){const val=+$('resultKnownDistance').value;if(!(val>0)){alert('Enter a reference distance greater than zero.');return}$('known').value=String(val);return}
- if(action==='measure'){const measuringJump=sport==='long-jump';setActiveTool(measuringJump?'jump':'distance');$('hint').textContent=measuringJump?'Click two points along the take-off line, then the nearest landing mark.':'Click the start and end point of the distance in the video.';return}
+ if(action==='measure'){const measuringJump=sport==='long-jump';setActiveTool(measuringJump?'jump':'distance');$('hint').textContent=measuringJump?'Tippe die Absprunglinie an zwei Stellen und danach den Abdruck an.':'Click the start and end point of the distance in the video.';return}
  if(action==='record-distance'){
    const mark=latestMeasuredMark();if(!mark)return;recordAttempt(mark.value,'m','Attempt');return
  }
@@ -627,7 +632,7 @@ function calculateMetrics(imagePoints,worldPoints,aspectRatio) {
   };
 }
 function metricLabel(key) {
-  return ({knee:'Knee angle',hip:'Hip angle',elbow:'Elbow angle',shoulder:'Shoulder angle',ankle:'Ankle angle',trunk:'Torso inclination',legAsymmetry:'Left-right knee-angle difference',armAsymmetry:'Left-right elbow-angle difference'})[key]||key;
+  return ({knee:'Kniewinkel',hip:'Hüftwinkel',elbow:'Ellbogenwinkel',shoulder:'Schulterwinkel',ankle:'Sprunggelenkwinkel',trunk:'Oberkörperneigung',legAsymmetry:'Unterschied der Kniewinkel',armAsymmetry:'Unterschied der Ellbogenwinkel'})[key]||key;
 }
 function summarizeSeries(values,times) {
   const usable=values.filter(Number.isFinite);
@@ -729,7 +734,7 @@ function sportFindings(sportKey,summary,rows) {
       if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Inspect lunge and recovery to the base position separately.');
       break;
     case 'gymnastics':
-      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Review body shape within each individual element; a routine-wide range combines unrelated skills.');
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Review body shape within each individual element; a routine-wide Bereich combines unrelated skills.');
       if(Number.isFinite(leg)&&leg>15)add('Sampled leg-angle difference: '+leg.toFixed(1)+'°. Check symmetry only where the element is intended to be symmetrical.');
       break;
     case 'strength':
@@ -741,7 +746,7 @@ function sportFindings(sportKey,summary,rows) {
       if(Number.isFinite(leg)&&leg>14)add('A left-right knee-angle difference is visible. Compare matching movement phases and camera views.');
       if(Number.isFinite(arm)&&arm>20)add('A left-right elbow-angle difference is visible. Review whether the movement is intended to be symmetrical.');
   }
-  if(!out.length)out.push('No large variation was flagged by this profile in the sampled measurements. This is not a technique score or proof of optimal movement; inspect the original footage.');
+  if(!out.length)out.push('No large Schwankung was flagged by this profile in the sampled measurements. This is not a technique score or proof of optimal movement; inspect the original footage.');
   return out;
 }
 function escapeHTML(value) {
@@ -757,7 +762,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
     if(result)summary[key]=result;
   });
   const metricCards=Object.entries(summary).map(([key,data])=>
-    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>range '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' samples</span><span>variation '+data.sd.toFixed(1)+'°</span></div>'
+    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Schwankung '+data.sd.toFixed(1)+'°</span></div>'
   ).join('');
   const detected=samples.length,percent=totalFrames?Math.round(detected/totalFrames*100):0;
   const quality=landmarkQuality(samples,profile.required);
@@ -768,11 +773,11 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const emptyMetrics=Object.keys(summary).length===0;
   const usesWorld=samples.some(sample=>sample.worldLandmarks);
   const render=
-    '<div class="ai-summary"><strong>'+escapeHTML(base.name)+' · '+escapeHTML(profile.specialty)+'</strong><small>Pose detected in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Required-landmark visibility: '+quality+'%. Uses estimated 3D world landmarks when available, otherwise aspect-corrected 2D image landmarks.</small></div>'+
-    (emptyMetrics?'<div class="ai-empty">Not enough visible body landmarks for joint-angle estimates. Try a brighter video with the athlete fully in frame and the recommended camera angle.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
-    '<div class="ai-feedback"><h3>Discipline-specific findings</h3><ul>'+feedback+'</ul></div>'+
-    '<div class="ai-feedback"><h3>Movement phases to review</h3><ul>'+phases+'</ul></div>'+
-    '<div class="ai-feedback"><h3>Camera setup</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
+    '<div class="ai-summary"><strong>'+escapeHTML(base.name)+' · '+escapeHTML(profile.specialty)+'</strong><small>Körper erkannt in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Erkannte Körperpunkte: '+quality+'%. Uses estimated 3D world landmarks when available, otherwise aspect-corrected 2D image landmarks.</small></div>'+
+    (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
+    '<div class="ai-feedback"><h3>Hinweise zu deiner Sportart</h3><ul>'+feedback+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Diese Bewegungsphasen prüfen</h3><ul>'+phases+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Kamera-Tipp</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
   return {
     app:'ATHREON Motion',sport:base.name,specialist:profile.specialty,
     analysedAt:new Date().toISOString(),clipDuration:Number.isFinite(clipDuration)?clipDuration:null,
@@ -931,7 +936,7 @@ discipline.addEventListener('change',()=>{
   syncSportNav();
   const sport=SPORTS[discipline.value]||SPORTS.general;
   const expert=SPORT_EXPERTS[discipline.value]||SPORT_EXPERTS.general;
-  $ai('aiIntro').textContent=expert.specialty+'. '+sport.cues[0]+' Upload a clip for this discipline-specific analysis.';
+  $ai('aiIntro').textContent=expert.specialty+'. '+sport.cues[0]+' Lade ein Video und starte die Analyse.';
   if(lastReport&&lastReport.sport!==sport.name) status('Sportart geändert. Starte die Analyse erneut.','normal');
 });
 window.addEventListener('beforeunload',()=>{});
