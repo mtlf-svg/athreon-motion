@@ -185,7 +185,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <aside class="settings">
 <details class="panel ui-details">
   <summary><span><small>OPTIONAL</small><strong>Weitere Messwerkzeuge</strong></span><span class="details-chevron">＋</span></summary>
-  <div class="details-content"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="jump">⟂ Jump distance</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Wähle ein Messwerkzeug und tippe die gewünschten Punkte im Video an.</p></div>
+  <div class="details-content"><div class="panelhead"><div><div class="label">ANNOTATION TOOLS</div><h2>Measure & draw</h2></div></div><div class="tools"><button data-tool="select" class="active">↖ Select</button><button data-tool="distance">↔ Distance</button><button data-tool="jump">⟂ Weitsprung (5 Punkte)</button><button data-tool="angle">∠ Angle</button><button data-tool="calibrate">⌁ Calibrate</button><button data-tool="free">✎ Draw</button><button id="undo">↶ Undo</button><button id="clear">× Clear</button><button id="capture">▣ Capture</button></div><p class="muted" id="hint">Wähle ein Messwerkzeug und tippe die gewünschten Punkte im Video an.</p></div>
 </details>
 <details class="panel ui-details">
   <summary><span><small>OPTIONAL</small><strong>Kalibrierung & Notizen</strong></span><span class="details-chevron">＋</span></summary>
@@ -224,7 +224,7 @@ function resize(){const r=$('stage').getBoundingClientRect();const d=window.devi
 function videoRect(){const r=$('stage').getBoundingClientRect(),iw=v.videoWidth||r.width,ih=v.videoHeight||r.height,scale=Math.min(r.width/iw,r.height/ih),w=iw*scale,h=ih*scale;return{left:(r.width-w)/2,top:(r.height-h)/2,width:w,height:h}}
 function xy(e){const r=canvas.getBoundingClientRect(),box=videoRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<box.left||y<box.top||x>box.left+box.width||y>box.top+box.height)return null;return{x:(x-box.left)/box.width*(v.videoWidth||1),y:(y-box.top)/box.height*(v.videoHeight||1)}}
 function screenPoint(p){const box=videoRect();return{x:box.left+p.x/(v.videoWidth||1)*box.width,y:box.top+p.y/(v.videoHeight||1)*box.height}}
-function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){const points=m.points.map(screenPoint);ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else{ctx.moveTo(points[0].x,points[0].y);points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,points[points.length-1].x+7,points[points.length-1].y-7)}}}
+function draw(){const d=window.devicePixelRatio||1;ctx.clearRect(0,0,canvas.width/d,canvas.height/d);if(!$('overlay').checked)return;for(const m of marks){const points=m.points.map(screenPoint);ctx.strokeStyle=m.color||'#c8f169';ctx.fillStyle=m.color||'#c8f169';ctx.lineWidth=2;ctx.beginPath();if(m.type==='free'){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))}else if(m.type==='jump'&&points.length>=5){ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<4;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.stroke();const mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};ctx.beginPath();ctx.moveTo(mid.x,mid.y);ctx.lineTo(points[4].x,points[4].y)}else{ctx.moveTo(points[0].x,points[0].y);points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y))}ctx.stroke();points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();if(m.type==='jump'&&i<4){ctx.font='bold 11px system-ui';ctx.fillText(String(i+1),p.x+6,p.y-7)}});if(m.label){ctx.font='12px system-ui';ctx.fillText(m.label,points[points.length-1].x+7,points[points.length-1].y-7)}}}
 function show(){ $('status').textContent=v.src?'VIDEO GELADEN':'NOCH KEIN VIDEO';$('stage').classList.toggle('loaded',!!v.src);$('resolution').textContent=v.videoWidth? v.videoWidth+' × '+v.videoHeight:'—';$('duration').textContent=fmt(v.duration);$('seek').value=v.duration?v.currentTime/v.duration*1000:0;$('time').textContent=fmt(v.currentTime);$('markCount').textContent=marks.length;$('count').textContent=marks.length+' MESSUNGEN';$('calStatus').textContent=calibration?'Eingestellt':'Nicht eingestellt';draw();renderRows()}
 function renderRows(){$('rows').innerHTML=marks.length?marks.map((m,i)=>'<tr><td>'+({distance:'STRECKE',jump:'WEITSPRUNG',angle:'WINKEL',calibrate:'KALIBRIERUNG',free:'ZEICHNUNG'}[m.type]||m.type.toUpperCase())+'</td><td>'+m.label+'</td><td>'+fmt(m.time)+'</td><td><button data-remove="'+i+'">×</button></td></tr>').join():'<tr><td colspan="4" class="muted">Noch keine Messungen.</td></tr>'}
 function addFile(file,second=false){if(!file)return;if(!file.type.startsWith('video/')){alert('Bitte eine Videodatei auswählen.');return}if(second){if(url2)URL.revokeObjectURL(url2);url2=URL.createObjectURL(file);v2.src=url2;$('second').classList.remove('hidden');$('viewer').classList.add('compare');v2.load()}else{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);v.src=url;v.load();$('fileName')?.remove();$('stage').classList.add('loaded')} }
@@ -232,21 +232,26 @@ $('open').onclick=$('choose').onclick=()=>$('file').click();$('choose2').onclick
 $('stage').addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('drop')});$('stage').addEventListener('dragleave',()=>$('stage').classList.remove('drop'));$('stage').addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('drop');addFile(e.dataTransfer.files[0])});
 v.onloadedmetadata=()=>{show();resize()};v.ontimeupdate=()=>{if(sync&&v2.src&&Math.abs(v2.currentTime-v.currentTime)>.15)v2.currentTime=Math.min(v.currentTime,v2.duration||0);show()};v.onplay=()=>$('play').textContent='Ⅱ Pause';v.onpause=()=>$('play').textContent='▶ Abspielen';
 $('play').onclick=()=>v.paused?v.play():v.pause();$('reset').onclick=()=>{v.pause();v.currentTime=0};$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);function step(n){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n/(+$('fps').value||30)))}$('speed').onchange=e=>v.playbackRate=+e.target.value;$('seek').oninput=e=>{if(v.duration)v.currentTime=+e.target.value/1000*v.duration};
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Auswahl',distance:'Tippe zwei Punkte im Video an.',jump:'Tippe die Absprunglinie an zwei Stellen und danach den Abdruck an.',angle:'Tippe drei Punkte an. Der zweite Punkt ist die Ecke.',calibrate:'Tippe eine bekannte Strecke an zwei Stellen an.',free:'Zum Zeichnen tippen und ziehen.'})[tool]});
+function jumpStepHint(count){const steps=['1/5 · Linke Ecke der Bohle an der Sandseite (Absprunglinie).','2/5 · Rechte Ecke derselben Sandkante.','3/5 · Rechte hintere Ecke der Bohle.','4/5 · Linke hintere Ecke der Bohle.','5/5 · Markiere den nächstgelegenen Abdruck im Sand.'];return steps[Math.min(count,4)]||steps[0]}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{pts=[];tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));$('hint').textContent=({select:'Auswahl',distance:'Tippe zwei Punkte im Video an.',jump:'Weitsprung: Klicke die vier Bohlen-Ecken in der angezeigten Reihenfolge und danach den Abdruck im Sand.',angle:'Tippe drei Punkte an. Der zweite Punkt ist die Ecke.',calibrate:'Tippe eine bekannte Strecke an zwei Stellen an.',free:'Zum Zeichnen tippen und ziehen.'})[tool]});
 canvas.addEventListener('pointerdown',e=>{
   if(!v.src)return;
   const p=xy(e);if(!p){$('hint').textContent='Click inside the visible video image, not the black margins.';return}
   if(tool==='select')return;
   if(tool==='free'){dragging=true;pts=[p];canvas.setPointerCapture(e.pointerId);return}
-  const needed=(tool==='angle'||tool==='jump')?3:2;
+  const needed=tool==='angle'?3:tool==='jump'?5:2;
   pts.push(p);
   drawTemp();
   if(pts.length>=needed){finishPoint(p,needed);pts=[];show();renderSportResult()}
-  else $('hint').textContent=tool==='angle'?'Select point 2 of 3, then point 3.':'Select point 2 of 2.';
+  else $('hint').textContent=tool==='jump'?jumpStepHint(pts.length):tool==='angle'?'Punkt 2 von 3, danach Punkt 3.':'Punkt 2 von 2.';
 });
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=xy(e);if(p){pts.push(p);drawTemp()}});
-function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.lineWidth=2;const points=pts.map(screenPoint);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+function drawTemp(){draw();ctx.strokeStyle='#ff8364';ctx.fillStyle='#ff8364';ctx.lineWidth=2;const points=pts.map(screenPoint);ctx.beginPath();if(tool==='jump'&&points.length>=4){points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(points.length===4)ctx.closePath();else{ctx.moveTo((points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2);ctx.lineTo(points[4].x,points[4].y)}}else points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();if(tool==='jump'&&i<4){ctx.font='bold 11px system-ui';ctx.fillText(String(i+1),p.x+6,p.y-7)}})}
 canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(tool==='free'&&pts.length>1)marks.push(makeMark('free',pts.slice(),'Drawing'));pts=[];show();renderSportResult()});
+function solveLinearSystem(matrix,vector){const n=vector.length,a=matrix.map((row,i)=>row.slice().concat(vector[i]));for(let col=0;col<n;col++){let pivot=col;for(let row=col+1;row<n;row++)if(Math.abs(a[row][col])>Math.abs(a[pivot][col]))pivot=row;if(Math.abs(a[pivot][col])<1e-11)return null;[a[col],a[pivot]]=[a[pivot],a[col]];const divisor=a[col][col];for(let j=col;j<=n;j++)a[col][j]/=divisor;for(let row=0;row<n;row++){if(row===col)continue;const factor=a[row][col];for(let j=col;j<=n;j++)a[row][j]-=factor*a[col][j]}}return a.map(row=>row[n])}
+function homographyFromFourPoints(source,target){const matrix=[],vector=[];for(let i=0;i<4;i++){const {x,y}=source[i],{x:X,y:Y}=target[i];matrix.push([x,y,1,0,0,0,-X*x,-X*y]);vector.push(X);matrix.push([0,0,0,x,y,1,-Y*x,-Y*y]);vector.push(Y)}const h=solveLinearSystem(matrix,vector);return h?[...h,1]:null}
+function mapHomography(h,p){const d=h[6]*p.x+h[7]*p.y+1;if(!Number.isFinite(d)||Math.abs(d)<1e-9)return null;const x=(h[0]*p.x+h[1]*p.y+h[2])/d,y=(h[3]*p.x+h[4]*p.y+h[5])/d;return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null}
+function validateBoardCorners(corners){const cross=[];let area=0;for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4],c=corners[(i+2)%4];if(Math.hypot(b.x-a.x,b.y-a.y)<5)return{ok:false,message:'Die Bohle ist im Video zu klein. Bitte näher oder mit höherer Auflösung filmen.'};cross.push((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x));area+=a.x*b.y-b.x*a.y}const sign=Math.sign(cross[0]);if(!sign||cross.some(v=>Math.abs(v)<1||Math.sign(v)!==sign)||Math.abs(area)/2<80)return{ok:false,message:'Die vier Klickpunkte bilden keine saubere Bohlenfläche. Bitte die vier Ecken noch einmal in der richtigen Reihenfolge markieren.'};const depthPixels=(Math.hypot(corners[1].x-corners[2].x,corners[1].y-corners[2].y)+Math.hypot(corners[3].x-corners[0].x,corners[3].y-corners[0].y))/2;if(depthPixels<5)return{ok:false,message:'Die 20-cm-Tiefe der Bohle ist zu unscharf. Bitte ein klareres, weniger flaches Video verwenden.'};return{ok:true,depthPixels,area:Math.abs(area)/2}}
 function finishPoint(p,n){
   if(pts.length<n)return;
   const selected=pts.slice(0,n);
@@ -258,16 +263,25 @@ function finishPoint(p,n){
       if(known>0&&pixels>0){calibration=known/pixels;label='Messung eingestellt · '+known+' m';}
       else label='Invalid calibration';
     }else if(tool==='jump'){
-      // Standard long-jump take-off board is 1.22 m long.
-      // Its two ends provide an in-frame scale; no numeric calibration is needed.
-      const [lineA,lineB,landing]=selected;
-      const lineLength=Math.hypot(lineB.x-lineA.x,lineB.y-lineA.y);
-      const measuredPixels=lineLength?Math.abs((lineB.x-lineA.x)*(lineA.y-landing.y)-(lineA.x-landing.x)*(lineB.y-lineA.y))/lineLength:0;
-      if(lineLength>0&&measuredPixels>0){
-        const meters=measuredPixels*1.22/lineLength;
-        label=meters.toFixed(3)+' m';
-        extra.value=meters;extra.unit='m';extra.reference='standard take-off board 1.22 m';
-      }else label='Messung nicht möglich';
+      // Perspective-correct ground-plane mapping from the official 1.22 m x 0.20 m board.
+      const corners=selected.slice(0,4),landing=selected[4],check=validateBoardCorners(corners);
+      if(!check.ok){$('hint').textContent=check.message;return}
+      const width=v.videoWidth||1,height=v.videoHeight||1;
+      const source=corners.map(point=>({x:point.x/width,y:point.y/height}));
+      // Click order: sand-side left, sand-side right, runway-side right, runway-side left.
+      const target=[{x:0,y:0},{x:1.22,y:0},{x:1.22,y:0.20},{x:0,y:0.20}];
+      const transform=homographyFromFourPoints(source,target);
+      const mapped=transform&&mapHomography(transform,{x:landing.x/width,y:landing.y/height});
+      if(!mapped){$('hint').textContent='Die Perspektivkorrektur war nicht stabil. Bitte die vier Bohlen-Ecken genauer markieren.';return}
+      if(mapped.y>=0.02){$('hint').textContent='Der Abdruck liegt rechnerisch auf der Laufbahnseite der Absprunglinie. Prüfe die Reihenfolge der vier Bohlen-Ecken und markiere den Abdruck erneut.';return}
+      const meters=Math.abs(mapped.y);
+      if(!(meters>0.02&&meters<15)){$('hint').textContent='Die berechnete Weite ist unplausibel. Bitte Bohlen-Ecken und Abdruck erneut markieren.';return}
+      label=meters.toFixed(2)+' m';
+      extra.value=meters;extra.unit='m';extra.reference='World Athletics take-off board 1.22 m × 0.20 m';
+      extra.method='perspective-corrected ground-plane homography';
+      extra.quality=check.depthPixels>=14&&check.area>=300?'good':'limited';
+      extra.warning=extra.quality==='limited'?'Bohlenfläche im Bild klein oder stark perspektivisch verkürzt; Ergebnis vorsichtig interpretieren.':'';
+      extra.boardDepthPixels=Number(check.depthPixels.toFixed(1));
     }else if(calibration){
       const meters=pixels*calibration;
       label=meters.toFixed(3)+' m';
@@ -400,11 +414,11 @@ function setActiveTool(toolName){
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
  const heading=sport==='long-jump'?'Weite':'Wurfweite';
- const actionText=sport==='long-jump'?'Tippe nacheinander auf die beiden Enden der Absprungbohle und danach auf den nächstgelegenen Abdruck im Sand. ATHREON nutzt die genormte Bohlenlänge von 1,22 m automatisch als Maßstab.':'Markiere eine bekannte Referenzstrecke und danach den Abwurf- und Auftreffpunkt. Für Wurfweiten ist eine maßstäbliche Referenz im Video erforderlich.'
- return '<div class="result-summary"><div><span>LETZTE MESSUNG</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
+ const actionText=sport==='long-jump'?'Klicke die vier Ecken der Absprungbohle: zuerst die beiden Ecken an der Sandseite (links, rechts), dann die hinteren Ecken (rechts, links). Als fünften Punkt markierst du den nächstgelegenen Abdruck im Sand.':'Markiere eine bekannte Referenzstrecke und danach den Abwurf- und Auftreffpunkt. Für Wurfweiten ist eine maßstäbliche Referenz im Video erforderlich.'
+ return '<div class="result-summary"><div><span>LETZTE MESSUNG</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(2)+' m':'—')+'</strong></div>'+
  '<div class="result-small">'+actionText+'</div>'+
  '<div class="result-action-row"><button class="primary" data-result-action="measure">'+(sport==='long-jump'?'Weitsprung messen':'Wurfweite messen')+'</button></div>'+
- (sport==='long-jump'?'<div class="result-small">Keine Zahlen-Kalibrierung nötig. Für eine möglichst genaue Messung: Kamera seitlich und weit genug entfernt aufstellen, Absprungbohle und Abdruck vollständig filmen. Perspektivische Verzerrung kann die Genauigkeit beeinflussen.</div>':'<div class="result-small">Für Speer, Kugel und Diskus wird weiterhin eine bekannte Referenzstrecke benötigt. Ohne Maßstab im Bild kann eine Kamera keine verlässlichen Meterwerte bestimmen.</div>')+
+ (sport==='long-jump'?'<div class="result-small">ATHREON entzerrt die Bodenperspektive mit den vier Bohlen-Ecken und den Normmaßen 1,22 × 0,20 m. Die Sandseite muss als erste Kante markiert werden. Filme möglichst scharf, mit fester Kamera und ohne starke Weitwinkel-Verzerrung.</div>'+(mark&&mark.warning?'<div class="result-small" style="color:var(--orange)">'+mark.warning+'</div>':'')+'<div class="result-small">Die Messung bleibt eine Video-Schätzung. Für offizielle Wettkampfergebnisse ist eine regelgerechte Messung vor Ort maßgeblich.</div>':'<div class="result-small">Für Speer, Kugel und Diskus wird weiterhin eine bekannte Referenzstrecke benötigt. Ohne Maßstab im Bild kann eine Kamera keine verlässlichen Meterwerte bestimmen.</div>')+
  '<div class="result-action-row"><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Versuch speichern</button></div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';
 }
@@ -447,7 +461,7 @@ function handleResultAction(action,side,button){
  if(action==='team'){snapshotResult();s.score[side]+=Number(button.dataset.points||1);renderSportResult();return}
  if(action==='calibrate'){const val=+$('resultKnownDistance')?.value||+$('known').value||1;$('known').value=String(val);setActiveTool('calibrate');$('hint').textContent='Click two points on a reference distance of '+val+' m.';return}
  if(action==='apply-reference'){const val=+$('resultKnownDistance').value;if(!(val>0)){alert('Enter a reference distance greater than zero.');return}$('known').value=String(val);return}
- if(action==='measure'){const measuringJump=sport==='long-jump';setActiveTool(measuringJump?'jump':'distance');$('hint').textContent=measuringJump?'Tippe die Absprunglinie an zwei Stellen und danach den Abdruck an.':'Click the start and end point of the distance in the video.';return}
+ if(action==='measure'){const measuringJump=sport==='long-jump';setActiveTool(measuringJump?'jump':'distance');$('hint').textContent=measuringJump?'Weitsprung: Sandseite links → rechts, hintere Kante rechts → links, dann den nächsten Abdruck markieren.':'Klicke Start- und Endpunkt der Strecke im Video an.';return}
  if(action==='record-distance'){
    const mark=latestMeasuredMark();if(!mark)return;recordAttempt(mark.value,'m','Attempt');return
  }
@@ -490,6 +504,7 @@ const stage = document.getElementById('stage');
 const poseCanvas = document.getElementById('poseCanvas');
 const poseCtx = poseCanvas.getContext('2d');
 const $ai = id => document.getElementById(id);
+const MODEL_URL_HEAVY = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task';
 const MODEL_URL_FULL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 const MODEL_URL_LITE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const LIB_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs';
@@ -533,7 +548,10 @@ const SPORT_EXPERTS = {
   strength:{specialty:'Exercise-specific range, alignment and repetition consistency',focus:['hip','knee','ankle','elbow','shoulder','trunk','legAsymmetry','armAsymmetry'],phases:['Setup','Eccentric phase','Bottom / transition','Concentric phase','Lockout / finish'],camera:'Choose the angle for the exercise: side view for squat and hinge patterns; front view for left-right alignment. Keep load and full body visible.',required:[11,12,13,14,15,16,23,24,25,26,27,28]}
 };
 let landmarkerPromise = null;
+let activeModelLabel = 'MediaPipe Pose';
 let poseFrames = [];
+const analysisCanvas = document.createElement('canvas');
+const analysisContext = analysisCanvas.getContext('2d');
 let lastReport = null;
 let busy = false;
 
@@ -563,16 +581,19 @@ async function loadPoseModel() {
       );
       const common = {runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
       const attempts = [
-        {url:MODEL_URL_FULL,delegate:'CPU',label:'Full model · CPU'},
-        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full model · GPU'},
-        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite fallback · CPU'},
-        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite fallback · GPU'}
+        {url:MODEL_URL_HEAVY,delegate:'GPU',label:'Heavy · GPU'},
+        {url:MODEL_URL_HEAVY,delegate:'CPU',label:'Heavy · CPU'},
+        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full · GPU fallback'},
+        {url:MODEL_URL_FULL,delegate:'CPU',label:'Full · CPU fallback'},
+        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite · CPU fallback'},
+        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite · GPU fallback'}
       ];
       let lastError=null;
       for(const attempt of attempts) {
         try {
           status('Bewegungsmodell wird vorbereitet …','normal');
           const instance=await api.PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});
+          activeModelLabel=attempt.label;
           return instance;
         } catch(error) {
           lastError=error;
@@ -611,14 +632,14 @@ function averagePair(a,b) {
   return values.length?mean(values):null;
 }
 function calculateMetrics(imagePoints,worldPoints,aspectRatio) {
-  const useWorld=worldPoints&&worldPoints.length>=33&&pointVisible(worldPoints,[11,12,23,24,25,26,27,28],0.25);
+  const useWorld=worldPoints&&worldPoints.length>=33&&pointVisible(worldPoints,[11,12,23,24,25,26,27,28],0.4);
   const p=useWorld?worldPoints:imagePoints;
   const angle=(a,b,c)=>{
-    if(pointVisible(p,[a,b,c],0.25)) {
+    if(pointVisible(p,[a,b,c],0.4)) {
       const value=useWorld?jointAngle3D(p[a],p[b],p[c]):jointAngle2D(p[a],p[b],p[c],aspectRatio);
       if(Number.isFinite(value))return value;
     }
-    if(useWorld&&pointVisible(imagePoints,[a,b,c],0.35))return jointAngle2D(imagePoints[a],imagePoints[b],imagePoints[c],aspectRatio);
+    if(useWorld&&pointVisible(imagePoints,[a,b,c],0.5))return jointAngle2D(imagePoints[a],imagePoints[b],imagePoints[c],aspectRatio);
     return null;
   };
   const leftKnee=angle(23,25,27),rightKnee=angle(24,26,28);
@@ -665,7 +686,7 @@ function percentile(sorted,p) {
   return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo);
 }
 function summarizeSeries(values,times) {
-  const filtered=smoothSeries(values);
+  const filtered=smoothSeries(values,2);
   const usable=filtered.filter(Number.isFinite);
   if(!usable.length)return null;
   const sorted=[...usable].sort((a,b)=>a-b);
@@ -799,9 +820,9 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const detected=samples.length,percent=totalFrames?Math.round(detected/totalFrames*100):0;
   const quality=landmarkQuality(samples,profile.required);
   const temporalCoverage=clipDuration>0&&samples.length>1?Math.min(100,Math.round((samples[samples.length-1].time-samples[0].time)/clipDuration*100)):0;
-  const confidence=Math.round(percent*.30+quality*.50+temporalCoverage*.20);
+  const confidence=Math.round(percent*.25+quality*.60+temporalCoverage*.15);
   const confidenceLabel=confidence>=85?'hoch':confidence>=68?'mittel':'niedrig';
-  const trustworthy=confidence>=62&&quality>=50&&percent>=45;
+  const trustworthy=confidence>=65&&quality>=58&&percent>=50;
   const metricCards=Object.entries(summary).map(([key,data])=>
     '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.median.toFixed(1)+'°</strong><span>typischer Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Streuung '+data.sd.toFixed(1)+'°</span></div>'
   ).join('');
@@ -812,7 +833,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const emptyMetrics=Object.keys(summary).length===0;
   const usesWorld=samples.some(sample=>sample.worldLandmarks);
   const render=
-    '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse</strong><small>Erkannte Bilder: '+detected+'/'+totalFrames+' ('+percent+'%) · Sichtbarkeit der benötigten Körperpunkte: '+quality+'% · zeitliche Abdeckung: '+temporalCoverage+'%.</small></div>'+
+    '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse</strong><small>Modell: '+escapeHTML(activeModelLabel)+' · erkannte Bilder: '+detected+'/'+totalFrames+' ('+percent+'%) · Sichtbarkeit der benötigten Körperpunkte: '+quality+'% · zeitliche Abdeckung: '+temporalCoverage+'%.</small></div>'+
     '<div class="ai-summary"><strong>Messqualität: '+confidenceLabel+' · '+confidence+'/100</strong><small>Der Wert beschreibt nur die technische Bild- und Trackingqualität, nicht die sportliche Leistung.</small></div>'+
     (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
     '<div class="ai-feedback"><h3>Individuelle Hinweise für '+escapeHTML(base.name)+'</h3><ul>'+feedback+'</ul></div>'+
@@ -858,18 +879,25 @@ async function analyse() {
     if(probe.readyState<1) await waitForMedia(probe,'loadedmetadata',15000);
     if(probe.readyState<2) await waitForMedia(probe,'loadeddata',15000);
     const duration=probe.duration;
-    const interval=Math.max(0.20,duration/240);
-    const totalFrames=Math.min(241,Math.floor(duration/interval)+1);
+    const sportKey=$ai('discipline').value;
+    const fastSports=new Set(['sprint','long-jump','high-jump','hurdles','javelin','shot-put','discus','handball','football','basketball','volleyball','tennis','badminton','gymnastics']);
+    const targetFps=fastSports.has(sportKey)?12:8;
+    const intervals=Math.max(1,Math.min(720,Math.ceil(duration*targetFps)));
+    const totalFrames=intervals+1;
     const samples=[],metricsByFrame=[];
     poseFrames=[];
-    status('Analysiere '+totalFrames+' Videobilder …','normal');
+    const scale=Math.min(1,1280/Math.max(probe.videoWidth,probe.videoHeight));
+    analysisCanvas.width=Math.max(1,Math.round(probe.videoWidth*scale));
+    analysisCanvas.height=Math.max(1,Math.round(probe.videoHeight*scale));
+    status('Analysiere '+totalFrames+' Bilder mit '+targetFps+' Bildern/s Zielrate …','normal');
     let index=0,lastTimestamp=-1;
-    for(let t=0;t<duration+0.001;t+=interval) {
-      const current=Math.min(t,duration);
+    for(let frameIndex=0;frameIndex<=intervals;frameIndex++) {
+      const current=duration*frameIndex/intervals;
       await seekTo(probe,current);
       const timestamp=Math.max(lastTimestamp+1,Math.round(current*1000));
       lastTimestamp=timestamp;
-      const result=landmarker.detectForVideo(probe,timestamp);
+      analysisContext.drawImage(probe,0,0,analysisCanvas.width,analysisCanvas.height);
+      const result=landmarker.detectForVideo(analysisCanvas,timestamp);
       const lm=result.landmarks&&result.landmarks[0];
       const world=result.worldLandmarks&&result.worldLandmarks[0];
       if(lm&&lm.length>=33) {
@@ -886,8 +914,7 @@ async function analyse() {
       const pct=Math.min(100,Math.round(index/totalFrames*100));
       $ai('aiProgress').value=pct;
       $ai('aiProgressText').textContent=pct+'%';
-      if(index%8===0) await new Promise(resolve=>requestAnimationFrame(resolve));
-      if(current>=duration) break;
+      if(index%6===0) await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index,duration);
     lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};
@@ -933,7 +960,7 @@ function drawPoseAt(time) {
     const delta=Math.abs(frame.time-time);
     if(delta<distance){distance=delta;nearest=frame}
   }
-  if(!nearest||distance>0.6) return;
+  if(!nearest||distance>0.18) return;
   const scale=Math.min(w/video.videoWidth,h/video.videoHeight);
   const drawW=video.videoWidth*scale,drawH=video.videoHeight*scale;
   const ox=(w-drawW)/2,oy=(h-drawH)/2;
@@ -983,7 +1010,7 @@ discipline.addEventListener('change',()=>{
   syncSportNav();
   const sport=SPORTS[discipline.value]||SPORTS.general;
   const expert=SPORT_EXPERTS[discipline.value]||SPORT_EXPERTS.general;
-  $ai('aiIntro').textContent='Ausgewählt: '+(sportButtons.find(button=>button.dataset.sport===discipline.value)?.childNodes[1]?.textContent.trim()||sport.name)+'. Lade ein Video und starte die Analyse.';
+  $ai('aiIntro').textContent='Ausgewählt: '+(sportButtons.find(button=>button.dataset.sport===discipline.value)?.childNodes[1]?.textContent.trim()||sport.name)+'. ATHREON nutzt das stärkste verfügbare Pose-Modell und wertet schnelle Bewegungen dichter aus.';
   if(lastReport&&lastReport.sport!==sport.name) status('Sportart geändert. Starte die Analyse erneut.','normal');
 });
 window.addEventListener('beforeunload',()=>{});
