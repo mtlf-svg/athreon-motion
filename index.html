@@ -125,8 +125,8 @@
 </select><label>Athlete / notes<textarea id="notes" rows="3" placeholder="Optional notes"></textarea></label><button id="saveMeta">Save session details</button></div></section>
 
 <section class="panel ai-panel">
-  <div class="panelhead"><div><div class="label">SPORT-SPECIFIC COACHING</div><h2>AI movement assistant</h2></div><span class="ai-badge">ON-DEVICE</span></div>
-  <p class="ai-intro" id="aiIntro">Choose a sport and analyse your video. The pose model tracks body landmarks and the assistant turns measurable movement patterns into sport-specific review points.</p>
+  <div class="panelhead"><div><div class="label">SPORT-SPECIFIC COACHING</div><h2>Sport expert analysis</h2></div><span class="ai-badge">17 SPORT PROFILES</span></div>
+  <p class="ai-intro" id="aiIntro">Each discipline has its own analysis profile: relevant movement phases, measurements, camera setup and sport-specific checks. Body pose is estimated on your device.</p>
   <div class="ai-actions">
     <button id="aiAnalyze" class="primary">✦ Analyse movement</button>
     <label class="ai-toggle"><input id="showPose" type="checkbox"> Show pose skeleton</label>
@@ -136,7 +136,7 @@
   <div id="aiResults" class="ai-results">
     <div class="ai-empty">Your movement analysis will appear here.</div>
   </div>
-  <div class="ai-disclaimer">Coaching support, not a certified biomechanics assessment. The model estimates 2D body landmarks; it does not identify a ball, racket, bar, throwing implement, ground forces or competition result. Use a fixed camera and keep the athlete's full body visible.</div>
+  <div class="ai-disclaimer">Coaching support, not a certified biomechanics assessment. The pose model estimates 3D body landmarks from video; it does not directly track balls, rackets, implements, external forces or competition outcomes. Use a fixed camera and keep the athlete's full body visible.</div>
 </section>
 <section class="panel"><div class="panelhead"><div><div class="label">LOCAL HISTORY</div><h2>Saved sessions</h2></div></div><div id="history" class="muted">Saved sessions appear here.</div></section>
 </aside></div>
@@ -182,7 +182,8 @@ const stage = document.getElementById('stage');
 const poseCanvas = document.getElementById('poseCanvas');
 const poseCtx = poseCanvas.getContext('2d');
 const $ai = id => document.getElementById(id);
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const MODEL_URL_FULL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const MODEL_URL_LITE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const LIB_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs';
 const LINKS = [[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32]];
 const SPORTS = {
@@ -203,6 +204,25 @@ const SPORTS = {
   badminton:{name:'Badminton',keys:['elbow','shoulder','trunk','hip'],cues:['Review preparation, overhead acceleration, contact and recovery separately. The racket, shuttle and contact point are not detected.','Check footwork and trunk balance in the original footage; the pose model cannot measure shuttle speed.']},
   gymnastics:{name:'Gymnastics',keys:['shoulder','hip','knee','trunk'],cues:['Split the routine into individual elements and review take-off, flight and landing separately. The model does not score a routine or detect apparatus contact.','Check body-line consistency and joint visibility; camera perspective can distort apparent angles.']},
   strength:{name:'Strength training',keys:['hip','knee','elbow','trunk'],cues:['Review the eccentric, bottom, concentric and lockout phases separately. The model does not detect the barbell, load or force.','For loaded exercises, use a side view for hinge and squat patterns and a front view to inspect left-right alignment. Do not use this as a safety clearance.']}
+};
+const SPORT_EXPERTS = {
+  general:{specialty:'Fundamental movement review',focus:['knee','hip','elbow','shoulder','trunk','legAsymmetry','armAsymmetry'],phases:['Preparation','Main action','Deceleration / recovery'],camera:'Use a fixed side view first; add a front-oblique view for left-right alignment.',required:[11,12,23,24,25,26,27,28]},
+  sprint:{specialty:'Acceleration, upright mechanics and limb coordination',focus:['knee','hip','ankle','trunk','legAsymmetry','armAsymmetry'],phases:['Starting position','Acceleration','Transition to upright running','Maximum-velocity section','Deceleration'],camera:'Fixed side view for stride mechanics; front view for lateral alignment. Keep the whole athlete in frame.',required:[11,12,13,14,15,16,23,24,25,26,27,28,31,32]},
+  distance:{specialty:'Running posture, arm carriage and repeatability',focus:['knee','hip','ankle','elbow','trunk','legAsymmetry'],phases:['Early section','Steady-state section','Late section','Recovery'],camera:'Side view for posture and front view for lateral alignment. Film several consecutive strides from a constant camera position.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  'long-jump':{specialty:'Approach, penultimate stride, take-off and landing positions',focus:['knee','hip','ankle','trunk','legAsymmetry'],phases:['Approach run','Penultimate stride','Final stride','Take-off','Flight','Landing'],camera:'Fixed side-on view aligned with the runway and pit; keep the board, athlete and landing area visible. Add a front-oblique view for alignment.',required:[11,12,23,24,25,26,27,28,31,32]},
+  'high-jump':{specialty:'Curve approach, take-off posture and flight shape',focus:['knee','hip','ankle','shoulder','trunk','legAsymmetry'],phases:['Approach curve','Penultimate step','Take-off','Bar clearance','Landing'],camera:'Side view for approach and take-off; oblique view for body orientation over the bar.',required:[11,12,23,24,25,26,27,28]},
+  hurdles:{specialty:'Lead-leg and trail-leg coordination',focus:['knee','hip','ankle','trunk','legAsymmetry'],phases:['Approach to hurdle','Lead-leg action','Trail-leg clearance','Landing','Between-hurdle stride'],camera:'Side-on view with both legs visible through the complete hurdle cycle; a front view reveals lateral deviation.',required:[11,12,23,24,25,26,27,28,31,32]},
+  javelin:{specialty:'Withdrawal, impulse stride, blocking and delivery sequence',focus:['elbow','shoulder','hip','trunk','armAsymmetry'],phases:['Run-up','Withdrawal','Impulse stride','Blocking action','Delivery / release','Recovery'],camera:'Side view for run-up and release sequence, plus front-oblique view for shoulder and hip alignment. Keep throwing arm visible.',required:[11,12,13,14,15,16,23,24,25,26]},
+  'shot-put':{specialty:'Power position, delivery sequence and release posture',focus:['elbow','shoulder','hip','knee','trunk','armAsymmetry'],phases:['Starting position','Glide / rotation','Power position','Delivery','Release','Recovery'],camera:'Side view for delivery sequence and front-oblique view for trunk and leg alignment.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  discus:{specialty:'Rotational entry, delivery and balance through recovery',focus:['elbow','shoulder','hip','knee','trunk','armAsymmetry','legAsymmetry'],phases:['Starting position','Entry','Rotation','Power position','Delivery / release','Recovery'],camera:'Fixed elevated front-oblique view where possible; add a side view for delivery and recovery.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  handball:{specialty:'Throwing chain, jump shot and landing control',focus:['elbow','shoulder','hip','knee','trunk','armAsymmetry'],phases:['Approach / preparation','Arm loading','Trunk and shoulder acceleration','Release','Follow-through','Landing / recovery'],camera:'Side view for throwing sequence and front-oblique view for trunk and landing alignment. Keep throwing arm and support leg visible.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  football:{specialty:'Kicking mechanics, support-leg posture and running control',focus:['knee','hip','ankle','trunk','legAsymmetry'],phases:['Approach','Support-foot placement','Leg backswing','Forward swing / contact','Follow-through','Recovery'],camera:'Side view for kicking sequence and front view for support-foot and knee alignment. Keep ball and both feet visible for manual review.',required:[11,12,23,24,25,26,27,28,31,32]},
+  basketball:{specialty:'Jump mechanics, shooting chain and landing review',focus:['knee','hip','ankle','elbow','shoulder','trunk','legAsymmetry'],phases:['Preparation / loading','Take-off','Flight / release','Landing','Recovery'],camera:'Side view for jump and shot sequence; add front view to inspect left-right landing alignment.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  volleyball:{specialty:'Approach, jump, arm swing and landing mechanics',focus:['knee','hip','ankle','elbow','shoulder','trunk','legAsymmetry'],phases:['Approach','Plant / take-off','Arm draw-back','Acceleration / contact','Landing','Recovery'],camera:'Side view for approach and take-off plus front-oblique view for arm swing and landing. Keep whole body visible.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  tennis:{specialty:'Serve and groundstroke kinetic-chain review',focus:['elbow','shoulder','hip','knee','trunk','armAsymmetry'],phases:['Ready position','Preparation / unit turn','Racket loading','Acceleration','Contact window','Follow-through / recovery'],camera:'Side-oblique view for serve and stroke sequence; rear view for court movement and body alignment.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  badminton:{specialty:'Split-step, overhead stroke and recovery footwork',focus:['elbow','shoulder','hip','knee','ankle','trunk','armAsymmetry'],phases:['Ready position / split-step','Movement to shuttle','Stroke preparation','Acceleration / contact','Landing','Recovery to base'],camera:'Rear-oblique view for footwork and side view for overhead stroke mechanics; keep feet and racket arm visible.',required:[11,12,13,14,15,16,23,24,25,26,27,28]},
+  gymnastics:{specialty:'Body-line, joint configuration and landing review',focus:['shoulder','hip','knee','ankle','elbow','trunk','legAsymmetry','armAsymmetry'],phases:['Entry / run-up','Take-off','Flight / skill element','Shape change','Landing','Stabilisation'],camera:'Fixed wide shot with whole apparatus and landing area visible; use a second angle for elements with substantial depth rotation.',required:[11,12,13,14,15,16,23,24,25,26,27,28,31,32]},
+  strength:{specialty:'Exercise-specific range, alignment and repetition consistency',focus:['hip','knee','ankle','elbow','shoulder','trunk','legAsymmetry','armAsymmetry'],phases:['Setup','Eccentric phase','Bottom / transition','Concentric phase','Lockout / finish'],camera:'Choose the angle for the exercise: side view for squat and hinge patterns; front view for left-right alignment. Keep load and full body visible.',required:[11,12,13,14,15,16,23,24,25,26,27,28]}
 };
 let landmarkerPromise = null;
 let poseFrames = [];
@@ -227,28 +247,26 @@ function waitForMedia(el, eventName, timeoutMs) {
 async function loadPoseModel() {
   if (!landmarkerPromise) {
     landmarkerPromise = (async () => {
-      status('Loading on-device pose model…', 'normal');
       const api = await import(LIB_URL);
-      const common = {
-        runningMode: 'VIDEO',
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.45,
-        minPosePresenceConfidence: 0.45,
-        minTrackingConfidence: 0.45
-      };
-      try {
-        return await api.PoseLandmarker.createFromOptions({
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
-          ...common
-        });
-      } catch (gpuError) {
-        status('GPU unavailable; switching to CPU mode…', 'normal');
-        return await api.PoseLandmarker.createFromOptions({
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
-          ...common
-        });
+      const common = {runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5};
+      const attempts = [
+        {url:MODEL_URL_FULL,delegate:'GPU',label:'Full model · GPU'},
+        {url:MODEL_URL_FULL,delegate:'CPU',label:'Full model · CPU'},
+        {url:MODEL_URL_LITE,delegate:'GPU',label:'Lite fallback · GPU'},
+        {url:MODEL_URL_LITE,delegate:'CPU',label:'Lite fallback · CPU'}
+      ];
+      let lastError=null;
+      for(const attempt of attempts) {
+        try {
+          status('Loading '+attempt.label+'…','normal');
+          return await api.PoseLandmarker.createFromOptions({baseOptions:{modelAssetPath:attempt.url,delegate:attempt.delegate},...common});
+        } catch(error) {
+          lastError=error;
+          console.warn('Pose model attempt failed:',attempt.label,error);
+        }
       }
-    })().catch(error => { landmarkerPromise = null; throw error; });
+      throw lastError||new Error('No pose model could be loaded.');
+    })().catch(error=>{landmarkerPromise=null;throw error;});
   }
   return landmarkerPromise;
 }
