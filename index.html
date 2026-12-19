@@ -270,107 +270,216 @@ async function loadPoseModel() {
   }
   return landmarkerPromise;
 }
-function pointVisible(p, ids) {
-  return ids.every(i => p[i] && (p[i].visibility == null || p[i].visibility >= 0.35));
+function pointVisible(p, ids, threshold) {
+  const min=threshold==null?0.4:threshold;
+  return ids.every(i=>p[i]&&(p[i].visibility==null||p[i].visibility>=min));
 }
-function jointAngle(a, b, c) {
-  const abx = a.x - b.x, aby = a.y - b.y;
-  const cbx = c.x - b.x, cby = c.y - b.y;
-  const denominator = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
-  if (!denominator) return null;
-  const cosine = Math.max(-1, Math.min(1, (abx * cbx + aby * cby) / denominator));
-  return Math.acos(cosine) * 180 / Math.PI;
+function jointAngle2D(a,b,c,aspect) {
+  const abx=(a.x-b.x)*(aspect||1),aby=a.y-b.y,cbx=(c.x-b.x)*(aspect||1),cby=c.y-b.y;
+  const denominator=Math.hypot(abx,aby)*Math.hypot(cbx,cby);
+  if(!denominator)return null;
+  const cosine=Math.max(-1,Math.min(1,(abx*cbx+aby*cby)/denominator));
+  return Math.acos(cosine)*180/Math.PI;
 }
-function averageAngles(p, left, right) {
-  const found = [];
-  if (pointVisible(p, left)) found.push(jointAngle(p[left[0]], p[left[1]], p[left[2]]));
-  if (pointVisible(p, right)) found.push(jointAngle(p[right[0]], p[right[1]], p[right[2]]));
-  const usable = found.filter(Number.isFinite);
-  return usable.length ? usable.reduce((a,b)=>a+b,0)/usable.length : null;
-}
-function calculateMetrics(p) {
-  const knee = averageAngles(p,[23,25,27],[24,26,28]);
-  const hip = averageAngles(p,[11,23,25],[12,24,26]);
-  const elbow = averageAngles(p,[11,13,15],[12,14,16]);
-  const shoulder = averageAngles(p,[23,11,13],[24,12,14]);
-  let trunk = null;
-  if (pointVisible(p,[11,12,23,24])) {
-    const sx=(p[11].x+p[12].x)/2, sy=(p[11].y+p[12].y)/2;
-    const hx=(p[23].x+p[24].x)/2, hy=(p[23].y+p[24].y)/2;
-    trunk=Math.atan2(Math.abs(hx-sx),Math.abs(hy-sy))*180/Math.PI;
-  }
-  return {knee,hip,elbow,shoulder,trunk};
+function jointAngle3D(a,b,c) {
+  const ab=[a.x-b.x,a.y-b.y,a.z-b.z],cb=[c.x-b.x,c.y-b.y,c.z-b.z];
+  const abLen=Math.hypot(ab[0],ab[1],ab[2]),cbLen=Math.hypot(cb[0],cb[1],cb[2]);
+  if(!abLen||!cbLen)return null;
+  const dot=ab[0]*cb[0]+ab[1]*cb[1]+ab[2]*cb[2];
+  return Math.acos(Math.max(-1,Math.min(1,dot/(abLen*cbLen))))*180/Math.PI;
 }
 function mean(values) {
   const usable=values.filter(Number.isFinite);
-  return usable.length ? usable.reduce((a,b)=>a+b,0)/usable.length : null;
+  return usable.length?usable.reduce((a,b)=>a+b,0)/usable.length:null;
 }
-function getSideMetric(metric) {
-  if (metric==='trunk') return ['trunk'];
-  return [metric];
+function averagePair(a,b) {
+  const values=[a,b].filter(Number.isFinite);
+  return values.length?mean(values):null;
+}
+function calculateMetrics(imagePoints,worldPoints,aspectRatio) {
+  const useWorld=worldPoints&&worldPoints.length>=33&&pointVisible(worldPoints,[11,12,23,24,25,26,27,28],0.25);
+  const p=useWorld?worldPoints:imagePoints;
+  const angle=(a,b,c)=>{
+    if(pointVisible(p,[a,b,c],0.25)) {
+      const value=useWorld?jointAngle3D(p[a],p[b],p[c]):jointAngle2D(p[a],p[b],p[c],aspectRatio);
+      if(Number.isFinite(value))return value;
+    }
+    if(useWorld&&pointVisible(imagePoints,[a,b,c],0.35))return jointAngle2D(imagePoints[a],imagePoints[b],imagePoints[c],aspectRatio);
+    return null;
+  };
+  const leftKnee=angle(23,25,27),rightKnee=angle(24,26,28);
+  const leftHip=angle(11,23,25),rightHip=angle(12,24,26);
+  const leftElbow=angle(11,13,15),rightElbow=angle(12,14,16);
+  const leftShoulder=angle(23,11,13),rightShoulder=angle(24,12,14);
+  const leftAnkle=angle(25,27,31),rightAnkle=angle(26,28,32);
+  let trunk=null;
+  if(pointVisible(p,[11,12,23,24],0.25)) {
+    const sx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2,sz=((p[11].z||0)+(p[12].z||0))/2;
+    const hx=(p[23].x+p[24].x)/2,hy=(p[23].y+p[24].y)/2,hz=((p[23].z||0)+(p[24].z||0))/2;
+    trunk=useWorld?Math.atan2(Math.hypot(hx-sx,hz-sz),Math.abs(hy-sy))*180/Math.PI:Math.atan2(Math.abs(hx-sx)*(aspectRatio||1),Math.abs(hy-sy))*180/Math.PI;
+  }
+  return {
+    knee:averagePair(leftKnee,rightKnee),hip:averagePair(leftHip,rightHip),
+    elbow:averagePair(leftElbow,rightElbow),shoulder:averagePair(leftShoulder,rightShoulder),
+    ankle:averagePair(leftAnkle,rightAnkle),trunk,
+    leftKnee,rightKnee,leftHip,rightHip,leftElbow,rightElbow,leftShoulder,rightShoulder,leftAnkle,rightAnkle,
+    legAsymmetry:Number.isFinite(leftKnee)&&Number.isFinite(rightKnee)?Math.abs(leftKnee-rightKnee):null,
+    armAsymmetry:Number.isFinite(leftElbow)&&Number.isFinite(rightElbow)?Math.abs(leftElbow-rightElbow):null
+  };
 }
 function metricLabel(key) {
-  return ({knee:'Knee angle',hip:'Hip angle',elbow:'Elbow angle',shoulder:'Shoulder angle',trunk:'Torso inclination'})[key] || key;
+  return ({knee:'Knee angle',hip:'Hip angle',elbow:'Elbow angle',shoulder:'Shoulder angle',ankle:'Ankle angle',trunk:'Torso inclination',legAsymmetry:'Left-right knee-angle difference',armAsymmetry:'Left-right elbow-angle difference'})[key]||key;
 }
-function metricUnit(key) { return key==='trunk' ? '° from vertical' : '°'; }
-function metricObservation(key, value, sport) {
-  const n=value.toFixed(1)+'°';
-  if (key==='knee') {
-    if (value<130) return 'Average knee angle is '+n+'. The sampled positions are relatively flexed. Compare loading or landing frames with push-off and extension phases; one angle should not be held throughout the action.';
-    if (value>170) return 'Average knee angle is '+n+'. The knee appears close to extension in many sampled frames. Check that this matches the action phase and avoid forcing a locked position under load.';
-    return 'Average knee angle is '+n+'. Knee position changes through the clip; review the key action phase frame by frame rather than treating the average as a target.';
+function summarizeSeries(values,times) {
+  const usable=values.filter(Number.isFinite);
+  if(!usable.length)return null;
+  const sorted=[...usable].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+  const average=mean(usable),variance=mean(usable.map(x=>(x-average)*(x-average)))||0;
+  let peakSpeed=0,totalSpeed=0,speedCount=0;
+  for(let i=1;i<values.length;i++) {
+    if(Number.isFinite(values[i])&&Number.isFinite(values[i-1])) {
+      const dt=(times[i]||0)-(times[i-1]||0);
+      if(dt>0.015) {
+        const speed=Math.abs(values[i]-values[i-1])/dt;
+        if(Number.isFinite(speed)){peakSpeed=Math.max(peakSpeed,speed);totalSpeed+=speed;speedCount++;}
+      }
+    }
   }
-  if (key==='hip') {
-    if (value<105) return 'Average hip angle is '+n+'. The hip appears relatively closed in the sampled view. Review whether hip extension happens at the intended point in the movement.';
-    if (value>165) return 'Average hip angle is '+n+'. The hip stays relatively open in many samples. Compare this with the loading and recovery phases of the selected sport.';
-    return 'Average hip angle is '+n+'. Use the pose overlay to inspect how the hip angle changes between preparation and execution.';
-  }
-  if (key==='elbow') {
-    if (value<95) return 'Average elbow angle is '+n+'. The arm stays relatively flexed in the sampled frames. For throws and racket actions, compare preparation, acceleration and follow-through separately.';
-    if (value>160) return 'Average elbow angle is '+n+'. The elbow approaches full extension in many samples. Check whether extension occurs at the right phase rather than too early.';
-    return 'Average elbow angle is '+n+'. Review the arm action at the key phase; a clip-wide average cannot establish the ideal release or contact position.';
-  }
-  if (key==='shoulder') {
-    if (value<55) return 'Average shoulder angle is '+n+'. The upper arm stays relatively close to the trunk in the sampled view. Check this against the selected skill’s preparation and execution phases.';
-    if (value>135) return 'Average shoulder angle is '+n+'. The upper arm is elevated in many samples. Review whether this elevation is controlled and appropriate for the action phase.';
-    return 'Average shoulder angle is '+n+'. Compare shoulder position with trunk and elbow movement through the action.';
-  }
-  if (key==='trunk') {
-    if (value>25) return 'Average torso inclination is '+n+' from vertical in the camera plane. Review trunk control through the key phase; camera perspective can exaggerate this angle.';
-    if (value<8) return 'Average torso inclination is '+n+' from vertical. The trunk appears relatively upright in this view. Check whether that matches the selected movement phase.';
-    return 'Average torso inclination is '+n+' from vertical. Check how trunk position changes between preparation, execution and recovery.';
-  }
-  return metricLabel(key)+' average: '+n;
+  return {mean:average,median,min:sorted[0],max:sorted[sorted.length-1],range:sorted[sorted.length-1]-sorted[0],sd:Math.sqrt(variance),peakAngularSpeed:speedCount?peakSpeed:null,meanAngularSpeed:speedCount?totalSpeed/speedCount:null,samples:usable.length};
 }
-function buildReport(samples, metricsByFrame, sportKey, totalFrames) {
-  const sport=SPORTS[sportKey]||SPORTS.general;
+function landmarkQuality(samples,required) {
+  if(!samples.length||!required.length)return 0;
+  let visible=0,total=0;
+  for(const sample of samples)for(const id of required) {
+    total++;
+    const p=sample.landmarks[id];
+    if(p&&(p.visibility==null||p.visibility>=0.5))visible++;
+  }
+  return total?Math.round(visible/total*100):0;
+}
+function windowMean(rows,key,start,end) {
+  if(!rows.length)return null;
+  const a=Math.floor(rows.length*start),b=Math.max(a+1,Math.floor(rows.length*end));
+  return mean(rows.slice(a,b).map(row=>row[key]).filter(Number.isFinite));
+}
+function sportFindings(sportKey,summary,rows) {
+  const get=key=>summary[key]&&summary[key].mean;
+  const span=key=>summary[key]&&summary[key].range;
+  const out=[],add=message=>out.push(message);
+  const leg=get('legAsymmetry'),arm=get('armAsymmetry'),trunk=span('trunk');
+  switch(sportKey) {
+    case 'sprint':
+      if(Number.isFinite(leg)&&leg>14)add('Sampled left-right knee-angle difference: '+leg.toFixed(1)+'°. Compare matching acceleration and upright-running steps before interpreting it.');
+      if(Number.isFinite(arm)&&arm>20)add('Arm-angle differences are visible. Review arm action in the same stride phase and from a front-oblique view.');
+      if(Number.isFinite(trunk)&&trunk>18)add('Torso inclination varies by '+trunk.toFixed(1)+'°. Split acceleration from maximum-speed running before drawing conclusions.');
+      break;
+    case 'distance':
+      if(Number.isFinite(trunk)&&trunk>14)add('Torso inclination varies by '+trunk.toFixed(1)+'°. Compare early, middle and late sections for posture changes.');
+      if(Number.isFinite(leg)&&leg>12)add('A left-right knee-angle difference is present. Compare the same point in successive strides.');
+      if(rows.length>8){const early=windowMean(rows,'trunk',0,0.25),late=windowMean(rows,'trunk',0.75,1);if(Number.isFinite(early)&&Number.isFinite(late)&&Math.abs(late-early)>7)add('Mean torso inclination differs by '+Math.abs(late-early).toFixed(1)+'° between the first and final quarter of the clip. Check camera consistency.');}
+      break;
+    case 'long-jump':
+      if(Number.isFinite(span('knee')))add('Knee-angle range: '+span('knee').toFixed(1)+'°. Inspect the final two strides and board-contact frames individually.');
+      if(Number.isFinite(trunk)&&trunk>20)add('Torso inclination varies by '+trunk.toFixed(1)+'°. Compare the penultimate stride, final stride and take-off separately.');
+      if(Number.isFinite(leg)&&leg>14)add('Left-right knee angles differ by '+leg.toFixed(1)+'° on average. Check whether both sides are compared at equivalent phases.');
+      break;
+    case 'high-jump':
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Review curve running, take-off and bar-clearance frames separately.');
+      if(Number.isFinite(trunk)&&trunk>18)add('Torso inclination changes through the clip. Identify whether the change belongs to curve, take-off or flight.');
+      break;
+    case 'hurdles':
+      if(Number.isFinite(leg)&&leg>14)add('Lead-leg and trail-leg knee positions differ in the sampled frames. Compare both legs at the same clearance moment.');
+      if(Number.isFinite(span('knee')))add('Knee-angle range: '+span('knee').toFixed(1)+'°. Review lead-leg clearance, trail-leg recovery and landing separately.');
+      break;
+    case 'javelin':
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Review withdrawal, impulse stride and delivery separately.');
+      if(Number.isFinite(span('elbow')))add('Elbow-angle range: '+span('elbow').toFixed(1)+'°. Inspect when the throwing arm changes from preparation to acceleration.');
+      if(Number.isFinite(trunk)&&trunk>18)add('Torso inclination varies by '+trunk.toFixed(1)+'°. Compare block and delivery phases from a consistent view.');
+      break;
+    case 'shot-put':
+      if(Number.isFinite(span('elbow')))add('Elbow-angle range: '+span('elbow').toFixed(1)+'°. Inspect the transition into delivery and follow-through frame by frame.');
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Compare the power position with delivery; the implement is not tracked.');
+      break;
+    case 'discus':
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Review entry, rotation and power position separately.');
+      if(Number.isFinite(trunk))add('Torso inclination range: '+trunk.toFixed(1)+'°. Use a second camera angle to understand the full rotational movement.');
+      break;
+    case 'handball':
+      if(Number.isFinite(span('elbow')))add('Elbow-angle range: '+span('elbow').toFixed(1)+'°. Review arm loading, acceleration and follow-through separately.');
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Compare shoulder movement with trunk and support-leg action.');
+      break;
+    case 'football':
+      if(Number.isFinite(leg)&&leg>14)add('Left-right knee-angle difference: '+leg.toFixed(1)+'°. Identify kicking side and compare support-foot and kicking-leg phases separately.');
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Inspect backswing, forward swing and follow-through separately.');
+      break;
+    case 'basketball':
+      if(Number.isFinite(span('knee')))add('Knee-angle range: '+span('knee').toFixed(1)+'°. Compare loading, take-off and landing for the same jump or shot.');
+      if(Number.isFinite(leg)&&leg>14)add('Sampled left-right knee-angle difference: '+leg.toFixed(1)+'°. Review landing alignment from the front before interpreting it.');
+      break;
+    case 'volleyball':
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Inspect arm draw-back, acceleration and landing separately.');
+      if(Number.isFinite(span('knee')))add('Knee-angle range: '+span('knee').toFixed(1)+'°. Compare approach plant, take-off and landing frames.');
+      break;
+    case 'tennis':
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Review preparation, acceleration and follow-through for the selected stroke.');
+      if(Number.isFinite(span('elbow')))add('Elbow-angle range: '+span('elbow').toFixed(1)+'°. Check the contact window manually; racket and ball are not tracked.');
+      break;
+    case 'badminton':
+      if(Number.isFinite(span('shoulder')))add('Shoulder-angle range: '+span('shoulder').toFixed(1)+'°. Compare overhead preparation, acceleration and recovery frames.');
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Inspect lunge and recovery to the base position separately.');
+      break;
+    case 'gymnastics':
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Review body shape within each individual element; a routine-wide range combines unrelated skills.');
+      if(Number.isFinite(leg)&&leg>15)add('Sampled leg-angle difference: '+leg.toFixed(1)+'°. Check symmetry only where the element is intended to be symmetrical.');
+      break;
+    case 'strength':
+      if(Number.isFinite(span('hip')))add('Hip-angle range: '+span('hip').toFixed(1)+'°. Compare eccentric, bottom and concentric phases across repetitions of the same exercise.');
+      if(Number.isFinite(span('knee')))add('Knee-angle range: '+span('knee').toFixed(1)+'°. Review depth and phase consistency; this is not a load or safety assessment.');
+      if(Number.isFinite(leg)&&leg>12)add('Left-right knee-angle difference: '+leg.toFixed(1)+'°. Check the camera is centred and compare matched repetitions.');
+      break;
+    default:
+      if(Number.isFinite(leg)&&leg>14)add('A left-right knee-angle difference is visible. Compare matching movement phases and camera views.');
+      if(Number.isFinite(arm)&&arm>20)add('A left-right elbow-angle difference is visible. Review whether the movement is intended to be symmetrical.');
+  }
+  if(!out.length)out.push('No large variation was flagged by this profile in the sampled measurements. This is not a technique score or proof of optimal movement; inspect the original footage.');
+  return out;
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
+  const base=SPORTS[sportKey]||SPORTS.general;
+  const profile=SPORT_EXPERTS[sportKey]||SPORT_EXPERTS.general;
   const summary={};
-  sport.keys.forEach(key=>{
-    const values=metricsByFrame.map(x=>x[key]).filter(Number.isFinite);
-    if(values.length) summary[key]={mean:mean(values),min:Math.min(...values),max:Math.max(...values),samples:values.length};
+  profile.focus.forEach(key=>{
+    const values=metricsByFrame.map(row=>row[key]);
+    const result=summarizeSeries(values,samples.map(sample=>sample.time));
+    if(result)summary[key]=result;
   });
-  const metricCards=Object.entries(summary).map(([key,data])=>(
-    '<div class="ai-metric"><small>'+metricLabel(key)+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>range '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' samples</span></div>'
-  )).join('');
-  const detected=samples.length;
-  const percent=totalFrames?Math.round(detected/totalFrames*100):0;
-  const observations=Object.entries(summary).map(([key,data])=>metricObservation(key,data.mean,sportKey));
-  const cues=sport.cues;
-  const feedback=observations.concat(cues).map(x=>'<li>'+x+'</li>').join('');
+  const metricCards=Object.entries(summary).map(([key,data])=>
+    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>range '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' samples</span><span>variation '+data.sd.toFixed(1)+'°</span></div>'
+  ).join('');
+  const detected=samples.length,percent=totalFrames?Math.round(detected/totalFrames*100):0;
+  const quality=landmarkQuality(samples,profile.required);
+  const findings=sportFindings(sportKey,summary,metricsByFrame);
+  const phases=profile.phases.map(phase=>'<li>'+escapeHTML(phase)+'</li>').join('');
+  const cues=base.cues.map(cue=>'<li>'+escapeHTML(cue)+'</li>').join('');
+  const feedback=findings.map(item=>'<li>'+escapeHTML(item)+'</li>').join('');
   const emptyMetrics=Object.keys(summary).length===0;
+  const usesWorld=samples.some(sample=>sample.worldLandmarks);
+  const render=
+    '<div class="ai-summary"><strong>'+escapeHTML(base.name)+' · '+escapeHTML(profile.specialty)+'</strong><small>Pose detected in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Required-landmark visibility: '+quality+'%. Uses estimated 3D world landmarks when available, otherwise aspect-corrected 2D image landmarks.</small></div>'+
+    (emptyMetrics?'<div class="ai-empty">Not enough visible body landmarks for joint-angle estimates. Try a brighter video with the athlete fully in frame and the recommended camera angle.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
+    '<div class="ai-feedback"><h3>Discipline-specific findings</h3><ul>'+feedback+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Movement phases to review</h3><ul>'+phases+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Camera setup</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
   return {
-    app:'ATHREON Motion',
-    sport:sport.name,
-    analysedAt:new Date().toISOString(),
-    analysedFrames:totalFrames,
-    detectedFrames:detected,
-    detectionRate:percent,
-    metrics:summary,
-    feedback:observations.concat(cues),
-    render:
-      '<div class="ai-summary"><strong>'+sport.name+' · movement review</strong><small>Pose detected in '+detected+' of '+totalFrames+' sampled frames ('+percent+'%). Body landmarks are estimates, not ground-truth measurements.</small></div>'+
-      (emptyMetrics?'<div class="ai-empty">Not enough visible body landmarks for reliable joint-angle estimates. Try a brighter video with the athlete fully in frame.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
-      '<div class="ai-feedback"><h3>What to review next</h3><ul>'+feedback+'</ul></div>'
+    app:'ATHREON Motion',sport:base.name,specialist:profile.specialty,
+    analysedAt:new Date().toISOString(),clipDuration:Number.isFinite(clipDuration)?clipDuration:null,
+    analysedFrames:totalFrames,detectedFrames:detected,detectionRate:percent,landmarkVisibility:quality,
+    coordinateMode:usesWorld?'estimated 3D world landmarks when available':'2D image landmarks',
+    metrics:summary,feedback:findings.concat(profile.phases,base.cues),render
   };
 }
 async function seekTo(el, time) {
@@ -417,23 +526,25 @@ async function analyse() {
       lastTimestamp=timestamp;
       const result=landmarker.detectForVideo(probe,timestamp);
       const lm=result.landmarks&&result.landmarks[0];
+      const world=result.worldLandmarks&&result.worldLandmarks[0];
       if(lm&&lm.length>=33) {
         const points=lm.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility}));
-        const metrics=calculateMetrics(points);
-        samples.push({time:current,landmarks:points});
+        const worldPoints=world&&world.length>=33?world.map(p=>({x:p.x,y:p.y,z:p.z||0,visibility:p.visibility==null?1:p.visibility})):null;
+        const metrics=calculateMetrics(points,worldPoints,probe.videoWidth/probe.videoHeight);
+        samples.push({time:current,landmarks:points,worldLandmarks:worldPoints});
         metricsByFrame.push(metrics);
+        poseFrames.push({time:current,landmarks:points});
       } else {
         poseFrames.push({time:current,landmarks:null});
       }
       index++;
-      if(lm&&lm.length>=33) poseFrames.push({time:current,landmarks:samples[samples.length-1].landmarks});
       const pct=Math.min(100,Math.round(index/totalFrames*100));
       $ai('aiProgress').value=pct;
       $ai('aiProgressText').textContent=pct+'%';
       if(index%8===0) await new Promise(resolve=>requestAnimationFrame(resolve));
       if(current>=duration) break;
     }
-    const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index);
+    const report=buildReport(samples,metricsByFrame,$ai('discipline').value,index,duration);
     lastReport={...report,frameLandmarks:samples.map(x=>({time:x.time,landmarks:x.landmarks}))};
     window.athreonLatestAIReport=report;
     $ai('aiResults').innerHTML=report.render;
@@ -520,7 +631,8 @@ syncSportNav();
 discipline.addEventListener('change',()=>{
   syncSportNav();
   const sport=SPORTS[discipline.value]||SPORTS.general;
-  $ai('aiIntro').textContent='Selected: '+sport.name+'. '+sport.cues[0]+' Upload a clip and run the on-device pose analysis.';
+  const expert=SPORT_EXPERTS[discipline.value]||SPORT_EXPERTS.general;
+  $ai('aiIntro').textContent=expert.specialty+'. '+sport.cues[0]+' Upload a clip for this discipline-specific analysis.';
   if(lastReport&&lastReport.sport!==sport.name) status('Sport changed. Run a new analysis to update the coaching checks.','normal');
 });
 window.addEventListener('beforeunload',()=>{});
