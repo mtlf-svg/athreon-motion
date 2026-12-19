@@ -257,14 +257,19 @@ function finishPoint(p,n){
       const known=+$('known').value;
       if(known>0&&pixels>0){calibration=known/pixels;label='Messung eingestellt · '+known+' m';}
       else label='Invalid calibration';
+    }else if(tool==='jump'){
+      // Standard long-jump take-off board is 1.22 m long.
+      // Its two ends provide an in-frame scale; no numeric calibration is needed.
+      const [lineA,lineB,landing]=selected;
+      const lineLength=Math.hypot(lineB.x-lineA.x,lineB.y-lineA.y);
+      const measuredPixels=lineLength?Math.abs((lineB.x-lineA.x)*(lineA.y-landing.y)-(lineA.x-landing.x)*(lineB.y-lineA.y))/lineLength:0;
+      if(lineLength>0&&measuredPixels>0){
+        const meters=measuredPixels*1.22/lineLength;
+        label=meters.toFixed(3)+' m';
+        extra.value=meters;extra.unit='m';extra.reference='standard take-off board 1.22 m';
+      }else label='Messung nicht möglich';
     }else if(calibration){
-      let measuredPixels=pixels;
-      if(tool==='jump'){
-        const [lineA,lineB,landing]=selected;
-        const lineLength=Math.hypot(lineB.x-lineA.x,lineB.y-lineA.y);
-        measuredPixels=lineLength?Math.abs((lineB.x-lineA.x)*(lineA.y-landing.y)-(lineA.x-landing.x)*(lineB.y-lineA.y))/lineLength:0;
-      }
-      const meters=measuredPixels*calibration;
+      const meters=pixels*calibration;
       label=meters.toFixed(3)+' m';
       extra.value=meters;extra.unit='m';
     }else{
@@ -395,11 +400,11 @@ function setActiveTool(toolName){
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
  const heading=sport==='long-jump'?'Weite':'Wurfweite';
- const actionText=sport==='long-jump'?'Die Absprungbohle und der Landebereich müssen vollständig sichtbar sein. Die Weite wird von der Absprunglinie bis zum nächstgelegenen Abdruck bestimmt.':'Der Abwurfpunkt und der erste Auftreffpunkt müssen sichtbar sein.'
+ const actionText=sport==='long-jump'?'Tippe nacheinander auf die beiden Enden der Absprungbohle und danach auf den nächstgelegenen Abdruck im Sand. ATHREON nutzt die genormte Bohlenlänge von 1,22 m automatisch als Maßstab.':'Markiere eine bekannte Referenzstrecke und danach den Abwurf- und Auftreffpunkt. Für Wurfweiten ist eine maßstäbliche Referenz im Video erforderlich.'
  return '<div class="result-summary"><div><span>LETZTE MESSUNG</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
  '<div class="result-small">'+actionText+'</div>'+
- '<div class="result-action-row"><button class="primary" data-result-action="measure">'+(sport==='long-jump'?'Weite im Video bestimmen':'Wurfweite im Video bestimmen')+'</button></div>'+
- '<div class="result-small">Hinweis: Eine exakte Meterangabe ohne manuelle Kalibrierung ist nur möglich, wenn ATHREON im Video eine bekannte Referenz wie die genormte Absprungbohle zuverlässig automatisch erkennt. Diese automatische Erkennung ist noch nicht integriert; bis dahin wird keine erfundene Weite angezeigt.</div>'+
+ '<div class="result-action-row"><button class="primary" data-result-action="measure">'+(sport==='long-jump'?'Weitsprung messen':'Wurfweite messen')+'</button></div>'+
+ (sport==='long-jump'?'<div class="result-small">Keine Zahlen-Kalibrierung nötig. Für eine möglichst genaue Messung: Kamera seitlich und weit genug entfernt aufstellen, Absprungbohle und Abdruck vollständig filmen. Perspektivische Verzerrung kann die Genauigkeit beeinflussen.</div>':'<div class="result-small">Für Speer, Kugel und Diskus wird weiterhin eine bekannte Referenzstrecke benötigt. Ohne Maßstab im Bild kann eine Kamera keine verlässlichen Meterwerte bestimmen.</div>')+
  '<div class="result-action-row"><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Versuch speichern</button></div>'+
  '<div class="result-attempts">'+(attemptsFor(state)||'<div class="result-small">Noch keine Versuche gespeichert.</div>')+'</div>';
 }
