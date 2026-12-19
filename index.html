@@ -207,7 +207,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <div id="aiResults" class="ai-results">
     <div class="ai-empty">Deine Analyse erscheint hier.</div>
   </div>
-  <div class="ai-disclaimer">Coaching support, not a certified biomechanics assessment. The pose model estimates 3D body landmarks from video; it does not directly track balls, rackets, implements, external forces or competition outcomes. Use a fixed camera and keep the athlete's full body visible.</div>
+  <div class="ai-disclaimer">Trainingshilfe, keine zertifizierte biomechanische Bewertung. Die Analyse schätzt Körperpunkte aus dem Video. Bälle, Schläger, Wurfgeräte und Kräfte werden nicht automatisch erkannt.</div>
 </section>
 <details class="panel ui-details">
   <summary><span><small>OPTIONAL</small><strong>Gespeicherte Sitzungen</strong></span><span class="details-chevron">＋</span></summary>
@@ -281,11 +281,11 @@ canvas.addEventListener('pointercancel',()=>{dragging=false;pts=[];draw()});
 $('rows').onclick=e=>{const b=e.target.closest('[data-remove]');if(b){marks.splice(+b.dataset.remove,1);show();renderSportResult()}};
 $('undo').onclick=()=>{marks.pop();show();renderSportResult()};$('clear').onclick=()=>{if(confirm('Clear all annotations?')){marks=[];show();renderSportResult()}};
 $('save').onclick=$('saveMeta').onclick=save;function data(){return{app:'ATHREON Motion Web',savedAt:new Date().toISOString(),name:$('sessionName').value,discipline:$('discipline').value,notes:$('notes').value,video:v.currentSrc? v.currentSrc.split('/').pop():'',measurements:marks,calibration,sportResult:JSON.parse(JSON.stringify(getResultState())),sportResults:JSON.parse(JSON.stringify(resultStates)),aiAnalysis:window.athreonLatestAIReport||null};}
-function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Could not save in this browser. Export the report instead.')}}
-function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'No saved sessions yet.'}
+function save(){try{const all=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');all.unshift(data());localStorage.setItem('athreonMotionSessions',JSON.stringify(all.slice(0,20)));history()}catch(e){alert('Speichern im Browser nicht möglich. Bitte stattdessen den Bericht exportieren.')}}
+function history(){const a=JSON.parse(localStorage.getItem('athreonMotionSessions')||'[]');$('history').innerHTML=a.length?a.map(x=>'<p><strong>'+esc(x.name)+'</strong><br><small>'+new Date(x.savedAt).toLocaleString()+' · '+x.measurements.length+' measurements</small></p>').join(''):'Noch keine Sitzungen gespeichert.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('export').onclick=()=>download(new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),'athreon-motion-session.json');function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-$('capture').onclick=()=>{if(!v.videoWidth){alert('Load a video first.');return}const out=document.createElement('canvas');out.width=v.videoWidth;out.height=v.videoHeight;const c=out.getContext('2d');c.drawImage(v,0,0);c.drawImage(canvas,0,0,out.width,out.height);out.toBlob(b=>download(b,'athreon-motion-frame.png'))};
+$('capture').onclick=()=>{if(!v.videoWidth){alert('Bitte zuerst ein Video auswählen.');return}const out=document.createElement('canvas');out.width=v.videoWidth;out.height=v.videoHeight;const c=out.getContext('2d');c.drawImage(v,0,0);c.drawImage(canvas,0,0,out.width,out.height);out.toBlob(b=>download(b,'athreon-motion-frame.png'))};
 
 // Per-discipline scorekeeping and performance recording
 const resultStates={},resultUndoStacks={};
@@ -312,7 +312,7 @@ function scoreRow(label,a,b,head){
 function tennisPointLabel(points,opponent){
  if(points<=3&&opponent<=3)return ['0','15','30','40'][points];
  if(points===opponent)return '40';
- return points>opponent?'AD':'40';
+ return points>opponent?'Vorteil':'40';
 }
 function renderTennis(state){
  const deuce=state.points[0]>=3&&state.points[1]>=3;
@@ -542,7 +542,7 @@ function waitForMedia(el, eventName, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       el.removeEventListener(eventName, done);
-      reject(new Error('Video loading timed out. Try another video format.'));
+      reject(new Error('Video konnte nicht geladen werden. Bitte ein anderes Format versuchen.'));
     }, timeoutMs || 12000);
     function done() { clearTimeout(timer); resolve(); }
     el.addEventListener(eventName, done, { once: true });
@@ -789,7 +789,7 @@ function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
 async function seekTo(el, time) {
   if (Math.abs(el.currentTime-time)<0.015 && el.readyState>=2) return;
   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{el.removeEventListener('seeked',done);reject(new Error('Could not decode a video frame.'))},8000);
+    const timer=setTimeout(()=>{el.removeEventListener('seeked',done);reject(new Error('Videobild konnte nicht geladen werden.'))},8000);
     function done(){clearTimeout(timer);resolve()}
     el.addEventListener('seeked',done,{once:true});
     el.currentTime=time;
@@ -804,11 +804,11 @@ async function analyse() {
   busy=true;
   const button=$ai('aiAnalyze');
   button.disabled=true;
-  button.textContent='Analysing…';
+  button.textContent='Analyse läuft …';
   $ai('aiProgressWrap').classList.remove('hidden');
   $ai('aiProgress').value=0;
   $ai('aiProgressText').textContent='0%';
-  $ai('aiResults').innerHTML='<div class="ai-empty">Preparing video and pose model…</div>';
+  $ai('aiResults').innerHTML='<div class="ai-empty">Video und Bewegungsmodell werden vorbereitet …</div>';
   try {
     const landmarker=await loadPoseModel();
     const source=video.currentSrc||video.src;
@@ -936,7 +936,7 @@ discipline.addEventListener('change',()=>{
   syncSportNav();
   const sport=SPORTS[discipline.value]||SPORTS.general;
   const expert=SPORT_EXPERTS[discipline.value]||SPORT_EXPERTS.general;
-  $ai('aiIntro').textContent=expert.specialty+'. '+sport.cues[0]+' Lade ein Video und starte die Analyse.';
+  $ai('aiIntro').textContent='Ausgewählt: '+(sportButtons.find(button=>button.dataset.sport===discipline.value)?.childNodes[1]?.textContent.trim()||sport.name)+'. Lade ein Video und starte die Analyse.';
   if(lastReport&&lastReport.sport!==sport.name) status('Sportart geändert. Starte die Analyse erneut.','normal');
 });
 window.addEventListener('beforeunload',()=>{});
