@@ -268,7 +268,7 @@ function scoreRow(label,a,b,head){
  return '<div class="result-score-row '+(head?'result-score-head':'')+'"><span>'+label+'</span><span>'+a+'</span><span>'+b+'</span></div>';
 }
 function tennisPointLabel(points,opponent){
- if(points<3&&opponent<3)return ['0','15','30'][points]||'40';
+ if(points<=3&&opponent<=3)return ['0','15','30','40'][points];
  if(points===opponent)return '40';
  return points>opponent?'AD':'40';
 }
@@ -352,9 +352,9 @@ function setActiveTool(toolName){
 function renderDistanceResult(state,sport){
  const mark=latestMeasuredMark(),last=mark?mark.value:null;
  const heading=sport==='long-jump'?'Jump distance':'Throw distance';
- const actionText=sport==='long-jump'?'Board line → nearest landing mark':'Release line → first landing mark';
+ const actionText=sport==='long-jump'?'Take-off board line → nearest landing mark, measured perpendicular to the board':'Nearest landing point → event-specific circle / sector reference line';
  return '<div class="result-summary"><div><span>LAST MEASURED</span><div class="result-small">'+heading+'</div></div><strong>'+(Number.isFinite(last)?last.toFixed(3)+' m':'—')+'</strong></div>'+
- '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then select two points: '+actionText+'. Use a side-on camera with the measurement plane visible.</div>'+
+ '<div class="result-small">For a valid measurement, first calibrate the video with a known distance. Then select two points: '+actionText+'. Use a fixed side-on camera; calibrate in the same ground plane and keep perspective distortion as small as possible.</div>'+
  '<div class="result-action-row"><button data-result-action="calibrate">① Calibrate scale</button><button class="primary" data-result-action="measure">② Measure distance</button></div>'+
  '<label class="result-small">Reference distance (metres)<input class="result-input" id="resultKnownDistance" type="number" min="0.001" step="0.001" value="'+(Number.isFinite(+$('known').value)?$('known').value:'1')+'"></label>'+
  '<div class="result-action-row"><button data-result-action="apply-reference">Use reference value</button><button data-result-action="record-distance" '+(!Number.isFinite(last)?'disabled':'')+'>Save attempt</button></div>'+
