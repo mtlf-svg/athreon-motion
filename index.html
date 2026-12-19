@@ -197,7 +197,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 <section class="panel ai-panel">
   <div class="panelhead"><div><div class="label">DEIN TRAININGS-CHECK</div><h2>Bewegung analysieren</h2></div><span class="ai-badge">SPORTSPEZIFISCH</span></div>
-  <p class="ai-intro" id="aiIntro">Starte die Analyse. ATHREON zeigt dir, welche Bewegungsdetails du dir genauer ansehen solltest.</p>
+  <p class="ai-intro" id="aiIntro">ATHREON prüft deine Bewegung mit dem passenden Sportprofil, filtert einzelne Tracking-Ausreißer und zeigt dir auch, wie zuverlässig die Messung ist.</p>
   <div class="ai-actions">
     <button id="aiAnalyze" class="primary">✦ Bewegung analysieren</button>
     <label class="ai-toggle"><input id="showPose" type="checkbox"> Körperpunkte anzeigen</label>
@@ -634,23 +634,43 @@ function calculateMetrics(imagePoints,worldPoints,aspectRatio) {
 function metricLabel(key) {
   return ({knee:'Kniewinkel',hip:'Hüftwinkel',elbow:'Ellbogenwinkel',shoulder:'Schulterwinkel',ankle:'Sprunggelenkwinkel',trunk:'Oberkörperneigung',legAsymmetry:'Unterschied der Kniewinkel',armAsymmetry:'Unterschied der Ellbogenwinkel'})[key]||key;
 }
+function medianOf(values) {
+  const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length)return null;
+  const mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+}
+function smoothSeries(values,radius=1) {
+  return values.map((value,index)=>{
+    if(!Number.isFinite(value))return null;
+    const window=values.slice(Math.max(0,index-radius),Math.min(values.length,index+radius+1));
+    const valid=window.filter(Number.isFinite);
+    // Keep isolated tracking spikes from dominating the report.
+    return valid.length>=2?medianOf(valid):value;
+  });
+}
+function percentile(sorted,p) {
+  if(!sorted.length)return null;
+  const index=(sorted.length-1)*p,lo=Math.floor(index),hi=Math.ceil(index);
+  return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo);
+}
 function summarizeSeries(values,times) {
-  const usable=values.filter(Number.isFinite);
+  const filtered=smoothSeries(values);
+  const usable=filtered.filter(Number.isFinite);
   if(!usable.length)return null;
-  const sorted=[...usable].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
-  const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+  const sorted=[...usable].sort((a,b)=>a-b);
   const average=mean(usable),variance=mean(usable.map(x=>(x-average)*(x-average)))||0;
   let peakSpeed=0,totalSpeed=0,speedCount=0;
-  for(let i=1;i<values.length;i++) {
-    if(Number.isFinite(values[i])&&Number.isFinite(values[i-1])) {
+  for(let i=1;i<filtered.length;i++) {
+    if(Number.isFinite(filtered[i])&&Number.isFinite(filtered[i-1])) {
       const dt=(times[i]||0)-(times[i-1]||0);
       if(dt>0.015) {
-        const speed=Math.abs(values[i]-values[i-1])/dt;
+        const speed=Math.abs(filtered[i]-filtered[i-1])/dt;
         if(Number.isFinite(speed)){peakSpeed=Math.max(peakSpeed,speed);totalSpeed+=speed;speedCount++;}
       }
     }
   }
-  return {mean:average,median,min:sorted[0],max:sorted[sorted.length-1],range:sorted[sorted.length-1]-sorted[0],sd:Math.sqrt(variance),peakAngularSpeed:speedCount?peakSpeed:null,meanAngularSpeed:speedCount?totalSpeed/speedCount:null,samples:usable.length};
+  return {mean:average,median:medianOf(usable),min:percentile(sorted,.1),max:percentile(sorted,.9),range:percentile(sorted,.9)-percentile(sorted,.1),sd:Math.sqrt(variance),peakAngularSpeed:speedCount?peakSpeed:null,meanAngularSpeed:speedCount?totalSpeed/speedCount:null,samples:usable.length};
 }
 function landmarkQuality(samples,required) {
   if(!samples.length||!required.length)return 0;
@@ -759,33 +779,40 @@ function sportDisplayName(key){
 function buildReport(samples,metricsByFrame,sportKey,totalFrames,clipDuration) {
   const base=SPORTS[sportKey]||SPORTS.general;
   const profile=SPORT_EXPERTS[sportKey]||SPORT_EXPERTS.general;
+  const times=samples.map(sample=>sample.time);
   const summary={};
   profile.focus.forEach(key=>{
     const values=metricsByFrame.map(row=>row[key]);
-    const result=summarizeSeries(values,samples.map(sample=>sample.time));
+    const result=summarizeSeries(values,times);
     if(result)summary[key]=result;
   });
-  const metricCards=Object.entries(summary).map(([key,data])=>
-    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.mean.toFixed(1)+'°</strong><span>Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Schwankung '+data.sd.toFixed(1)+'°</span></div>'
-  ).join('');
   const detected=samples.length,percent=totalFrames?Math.round(detected/totalFrames*100):0;
   const quality=landmarkQuality(samples,profile.required);
-  const findings=sportFindings(sportKey,summary,metricsByFrame);
+  const temporalCoverage=clipDuration>0&&samples.length>1?Math.min(100,Math.round((samples[samples.length-1].time-samples[0].time)/clipDuration*100)):0;
+  const confidence=Math.round(percent*.30+quality*.50+temporalCoverage*.20);
+  const confidenceLabel=confidence>=85?'hoch':confidence>=68?'mittel':'niedrig';
+  const trustworthy=confidence>=62&&quality>=50&&percent>=45;
+  const metricCards=Object.entries(summary).map(([key,data])=>
+    '<div class="ai-metric"><small>'+escapeHTML(metricLabel(key))+'</small><strong>'+data.median.toFixed(1)+'°</strong><span>typischer Bereich '+data.min.toFixed(0)+'–'+data.max.toFixed(0)+'° · '+data.samples+' Messungen</span><span>Streuung '+data.sd.toFixed(1)+'°</span></div>'
+  ).join('');
+  const findings=trustworthy?sportFindings(sportKey,summary,metricsByFrame):['Die Bildqualität oder Körpererkennung reicht noch nicht für verlässliche Technikhinweise. Bitte Video mit vollständig sichtbarem Körper, guter Beleuchtung und fester Kamera erneut aufnehmen.'];
   const phases=profile.phases.map(phase=>'<li>'+escapeHTML(phase)+'</li>').join('');
   const cues=base.cues.map(cue=>'<li>'+escapeHTML(cue)+'</li>').join('');
   const feedback=findings.map(item=>'<li>'+escapeHTML(item)+'</li>').join('');
   const emptyMetrics=Object.keys(summary).length===0;
   const usesWorld=samples.some(sample=>sample.worldLandmarks);
   const render=
-    '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse'+'</strong><small>Körper erkannt in '+detected+' von '+totalFrames+' Videobildern ('+percent+'%). Sichtbarkeit der benötigten Körperpunkte: '+quality+'%. Die Messung nutzt geschätzte 3D- oder 2D-Körperpunkte.</small></div>'+
+    '<div class="ai-summary"><strong>'+escapeHTML(sportDisplayName(sportKey))+' · Bewegungsanalyse</strong><small>Erkannte Bilder: '+detected+'/'+totalFrames+' ('+percent+'%) · Sichtbarkeit der benötigten Körperpunkte: '+quality+'% · zeitliche Abdeckung: '+temporalCoverage+'%.</small></div>'+
+    '<div class="ai-summary"><strong>Messqualität: '+confidenceLabel+' · '+confidence+'/100</strong><small>Der Wert beschreibt nur die technische Bild- und Trackingqualität, nicht die sportliche Leistung.</small></div>'+
     (emptyMetrics?'<div class="ai-empty">Nicht genügend Körperpunkte erkannt. Sorge für gutes Licht und dafür, dass der ganze Körper im Bild zu sehen ist.</div>':'<div class="ai-metrics">'+metricCards+'</div>')+
-    '<div class="ai-feedback"><h3>Hinweise zu deiner Sportart</h3><ul>'+feedback+'</ul></div>'+
-    '<div class="ai-feedback"><h3>Diese Bewegungsphasen prüfen</h3><ul>'+phases+'</ul></div>'+
-    '<div class="ai-feedback"><h3>Kamera-Tipp</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
+    '<div class="ai-feedback"><h3>Individuelle Hinweise für '+escapeHTML(base.name)+'</h3><ul>'+feedback+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Bewegungsphasen deiner Sportart</h3><ul>'+phases+'</ul></div>'+
+    '<div class="ai-feedback"><h3>Aufnahme verbessern</h3><ul><li>'+escapeHTML(profile.camera)+'</li>'+cues+'</ul></div>';
   return {
     app:'ATHREON Motion',sport:base.name,specialist:profile.specialty,
     analysedAt:new Date().toISOString(),clipDuration:Number.isFinite(clipDuration)?clipDuration:null,
     analysedFrames:totalFrames,detectedFrames:detected,detectionRate:percent,landmarkVisibility:quality,
+    temporalCoverage,measurementConfidence:confidence,measurementConfidenceLabel:confidenceLabel,
     coordinateMode:usesWorld?'estimated 3D world landmarks when available':'2D image landmarks',
     metrics:summary,feedback:findings.concat(profile.phases,base.cues),render
   };
