@@ -31,7 +31,7 @@ To reach a genuinely elite standard, each discipline needs its own validated dat
 - Volleyball: rally-point scoring, best of five sets, 25 points per set and 15 in the deciding set, win by two.
 - Handball and football: live goal counters; basketball: 1-, 2- and 3-point scoring.
 - Long jump: calibrate the video, mark two points along the take-off line and then the nearest landing mark; the app calculates the perpendicular distance. Throwing events use calibrated user-selected endpoints and attempt recording.
-- Sprint, middle / long-distance and hurdles: manually started stopwatch with saved time entries.
+- Sprint, middle / long-distance and hurdles: video start / finish frame markers and a manually started stopwatch with saved time entries.
 - High jump: height and cleared / failed attempt log; gymnastics: entered routine score; strength training: load and repetitions log.
 
 Match events are entered by tapping the winning side; the app does not yet infer tennis points, goals or ball contacts automatically from video. Long-jump and throwing distances are measured from user-selected video points after scale calibration. Camera angle, perspective, reference-plane alignment and correct choice of endpoints affect accuracy. This is a measurement aid, not certified competition judging or timing equipment.
